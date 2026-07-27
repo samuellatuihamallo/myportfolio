@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { FolderGit2, CheckCircle2, Circle, Trophy, Terminal, Code2, PlusCircle, Trash2, X, ExternalLink, Github, Layers } from 'lucide-react';
+import { FolderGit2, CheckCircle2, Circle, Code2, PlusCircle, Trash2, X, ExternalLink, Github, Layers } from 'lucide-react';
 import { audioSynth } from '../utils/audio';
 
 export interface ProjectFeature {
@@ -23,7 +23,6 @@ export interface Project {
   features: ProjectFeature[];
   githubUrl?: string;
   liveUrl?: string;
-  completionXP: number;
 }
 
 interface ProjectsViewProps {
@@ -50,7 +49,6 @@ const DEFAULT_PROJECTS: Project[] = [
     ],
     githubUrl: 'https://github.com',
     liveUrl: 'https://demo.com',
-    completionXP: 1500,
   },
   {
     id: 'proj-2',
@@ -64,7 +62,6 @@ const DEFAULT_PROJECTS: Project[] = [
       { id: 'f2', title: 'Rate Limiting dengan Redis Store', isCompleted: true },
     ],
     githubUrl: 'https://github.com',
-    completionXP: 2000,
   }
 ];
 
@@ -133,7 +130,6 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       features: featureList.length > 0 ? featureList : [{ id: 'f-def', title: 'Initial MVP Setup', isCompleted: false }],
       githubUrl: newGithubUrl.trim() || undefined,
       liveUrl: newLiveUrl.trim() || undefined,
-      completionXP: 1000,
     };
 
     audioSynth.playSuccess();
@@ -396,7 +392,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             </div>
 
             {/* Tech Stack Footer Info */}
-            <div className="grid grid-cols-2 gap-4 border-t border-white/5 pt-4 mt-auto">
+            <div className="flex border-t border-white/5 pt-4 mt-auto">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-hud-blue/10 rounded-lg border border-hud-blue/20">
                   <Layers className="w-5 h-5 text-hud-blue" />
@@ -406,16 +402,6 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   <span className="text-xs font-display font-bold text-white">
                     {selectedProject.techStack.join(', ')}
                   </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-hud-purple/10 rounded-lg border border-hud-purple/20">
-                  <Trophy className="w-5 h-5 text-hud-purple" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[9px] font-mono text-hud-text-dim">REWARD_XP</span>
-                  <span className="text-xs font-display font-bold text-white">+{selectedProject.completionXP} XP</span>
                 </div>
               </div>
             </div>
