@@ -3,8 +3,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
-import { FolderGit2, CheckCircle2, Circle, Trophy, Terminal, Code2, PlusCircle, Trash2, X, ExternalLink, Github, Layers } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { 
+  FolderGit2, 
+  CheckCircle2, 
+  Circle, 
+  Trophy, 
+  Code2, 
+  PlusCircle, 
+  Trash2, 
+  X, 
+  ExternalLink, 
+  Github, 
+  Layers 
+} from 'lucide-react';
 import { audioSynth } from '../utils/audio';
 
 export interface ProjectFeature {
@@ -34,7 +46,6 @@ interface ProjectsViewProps {
   onCompleteProject?: (id: string) => void;
 }
 
-// Mock Data jika belum ada prop projects yang di-pass
 const DEFAULT_PROJECTS: Project[] = [
   {
     id: 'proj-1',
@@ -68,6 +79,8 @@ const DEFAULT_PROJECTS: Project[] = [
   }
 ];
 
+const CATEGORIES = ['ALL', 'INTERFACE', 'BACKEND', 'FULLSTACK', 'MOBILE', 'DATA'] as const;
+
 export const ProjectsView: React.FC<ProjectsViewProps> = ({
   projects = DEFAULT_PROJECTS,
   onAddProject,
@@ -78,15 +91,29 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   const [selectedProjectId, setSelectedProjectId] = useState<string>(projects[0]?.id || '');
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   
-  // Modal State untuk Tambah Proyek Baru
+  // Modal State
   const [isAddingProject, setIsAddingProject] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<'INTERFACE' | 'BACKEND' | 'FULLSTACK' | 'MOBILE' | 'DATA'>('FULLSTACK');
+  const [newCategory, setNewCategory] = useState<Project['category']>('FULLSTACK');
   const [newDesc, setNewDesc] = useState('');
   const [newTechStack, setNewTechStack] = useState('');
   const [newFeatures, setNewFeatures] = useState('');
   const [newGithubUrl, setNewGithubUrl] = useState('');
   const [newLiveUrl, setNewLiveUrl] = useState('');
+
+  // Filtered Projects
+  const filteredProjects = projects.filter((p) => {
+    if (activeCategory === 'ALL') return true;
+    return p.category === activeCategory;
+  });
+
+  // Effect: Otomatis pilih proyek pertama jika proyek aktif tidak ada dalam filter
+  useEffect(() => {
+    const existsInFilter = filteredProjects.some(p => p.id === selectedProjectId);
+    if (!existsInFilter) {
+      setSelectedProjectId(filteredProjects[0]?.id || '');
+    }
+  }, [activeCategory, projects]);
 
   const selectedProject = projects.find((p) => p.id === selectedProjectId);
 
@@ -125,11 +152,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
 
     const newProject: Project = {
       id: `proj-${Date.now()}`,
-      title: newTitle,
+      title: newTitle.trim(),
       category: newCategory,
       status: 'IN_PROGRESS',
       techStack: techArray.length > 0 ? techArray : [newCategory],
-      description: newDesc,
+      description: newDesc.trim(),
       features: featureList.length > 0 ? featureList : [{ id: 'f-def', title: 'Initial MVP Setup', isCompleted: false }],
       githubUrl: newGithubUrl.trim() || undefined,
       liveUrl: newLiveUrl.trim() || undefined,
@@ -154,23 +181,17 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   const handleDeleteProjectClick = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     audioSynth.playAlert();
-    if (onDeleteProject) onDeleteProject(id);
+    
+    if (onDeleteProject) {
+      onDeleteProject(id);
+    }
+
     if (selectedProjectId === id) {
-      const remaining = projects.filter(p => p.id !== id);
-      if (remaining.length > 0) {
-        setSelectedProjectId(remaining[0].id);
-      }
+      const remaining = filteredProjects.filter(p => p.id !== id);
+      setSelectedProjectId(remaining[0]?.id || '');
     }
   };
 
-  const categories = ['ALL', 'INTERFACE', 'BACKEND', 'FULLSTACK', 'MOBILE', 'DATA'];
-
-  const filteredProjects = projects.filter((p) => {
-    if (activeCategory === 'ALL') return true;
-    return p.category === activeCategory;
-  });
-
-  // Perhitungan persentase progres
   const calculateProgress = (proj: Project) => {
     if (!proj.features || proj.features.length === 0) return proj.status === 'COMPLETED' ? 100 : 0;
     const completedCount = proj.features.filter(f => f.isCompleted).length;
@@ -180,7 +201,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full" id="projects_view">
       
-      {/* Left Column: Project Listing (5/12 width) */}
+      {/* Left Column: Project Listing */}
       <div className="lg:col-span-5 flex flex-col gap-4">
         <div className="flex justify-between items-center mb-1">
           <div className="flex items-center gap-2">
@@ -203,7 +224,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
 
         {/* Filter Category Tabs */}
         <div className="flex flex-wrap gap-1.5 bg-white/[0.02] border border-white/5 p-1 rounded-lg">
-          {categories.map((cat) => (
+          {CATEGORIES.map((cat) => (
             <button
               key={cat}
               onClick={() => {
@@ -259,7 +280,6 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                       {project.title}
                     </h3>
 
-                    {/* Progress Bar */}
                     <div className="w-full bg-black/40 h-1.5 rounded-full overflow-hidden border border-white/5 my-1">
                       <div 
                         className={`h-full transition-all duration-300 ${isCompleted ? 'bg-hud-green' : 'bg-hud-blue'}`}
@@ -302,12 +322,11 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         </div>
       </div>
 
-      {/* Right Column: Project Details (7/12 width) */}
+      {/* Right Column: Project Details */}
       <div className="lg:col-span-7">
         {selectedProject ? (
           <div className="hud-glass p-6 rounded-xl border border-white/10 flex flex-col gap-5 h-full relative overflow-hidden">
             
-            {/* Background elements */}
             <div className="absolute top-0 right-0 w-48 h-48 bg-hud-blue/5 rounded-full blur-3xl pointer-events-none" />
 
             <div className="flex flex-wrap justify-between items-center gap-2 border-b border-white/5 pb-3">
@@ -330,7 +349,6 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               </p>
             </div>
 
-            {/* Links / Repositories */}
             {(selectedProject.githubUrl || selectedProject.liveUrl) && (
               <div className="flex gap-3">
                 {selectedProject.githubUrl && (
@@ -358,7 +376,6 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               </div>
             )}
 
-            {/* Project Modules & Deliverables checklist */}
             <div className="flex flex-col gap-3">
               <div className="flex justify-between items-center">
                 <span className="text-[10px] font-mono text-hud-blue font-bold tracking-widest">
@@ -374,7 +391,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   <div 
                     key={feature.id}
                     onClick={() => handleToggleFeatureClick(feature.id)}
-                    className={`flex items-start gap-3 p-3 rounded-lg border transition-all select-none cursor-pointer ${
+                    className={`flex items-start gap-3 p-3 rounded-lg border transition-all select-none cursor-pointer group ${
                       feature.isCompleted
                         ? 'border-hud-green/20 bg-hud-green/[0.02]'
                         : 'border-white/5 hover:border-white/10 hover:bg-white/[0.01]'
@@ -395,7 +412,6 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               </div>
             </div>
 
-            {/* Tech Stack Footer Info */}
             <div className="grid grid-cols-2 gap-4 border-t border-white/5 pt-4 mt-auto">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-hud-blue/10 rounded-lg border border-hud-blue/20">
@@ -420,7 +436,6 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               </div>
             </div>
 
-            {/* Complete Project Button */}
             {selectedProject.status !== 'COMPLETED' && onCompleteProject && (
               <button
                 onClick={() => {
@@ -480,7 +495,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   <label className="text-[10px] font-mono text-hud-blue tracking-wider">CATEGORY</label>
                   <select
                     value={newCategory}
-                    onChange={(e: any) => setNewCategory(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setNewCategory(e.target.value as Project['category'])}
                     className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
                   >
                     <option value="INTERFACE">INTERFACE (Frontend)</option>
