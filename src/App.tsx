@@ -178,23 +178,24 @@ export default function App() {
     );
 
     setProfile((prev) => {
-      const newXp = prev.xp + xpReward;
-      let newLvl = prev.level;
-      let pointsToGive = 0;
-      let nextThreshold = prev.nextLevelXp;
+      let currentXp = prev.xp + xpReward;
+      let currentLevel = prev.level;
+      let currentThreshold = prev.nextLevelXp;
+      let earnedPoints = 0;
 
-      if (newXp >= nextThreshold) {
-        newLvl += 1;
-        pointsToGive = 5;
-        nextThreshold = Math.floor(nextThreshold * 1.25);
+      while (currentXp >= currentThreshold) {
+        currentXp -= currentThreshold;
+        currentLevel += 1;
+        earnedPoints += 5;
+        currentThreshold = Math.floor(currentThreshold * 1.25);
       }
 
       return {
         ...prev,
-        xp: newXp % nextThreshold,
-        level: newLvl,
-        nextLevelXp: nextThreshold,
-        availablePoints: prev.availablePoints + pointsToGive,
+        xp: currentXp,
+        level: currentLevel,
+        nextLevelXp: currentThreshold,
+        availablePoints: prev.availablePoints + earnedPoints,
       };
     });
 
@@ -275,19 +276,6 @@ export default function App() {
       ...prev,
       xp: prev.xp + 1500,
     }));
-  };
-
-  const handleResetDatabase = () => {
-    localStorage.clear();
-    setProfile(INITIAL_PROFILE);
-    setStats(INITIAL_STATS);
-    setQuests(INITIAL_QUESTS);
-    setSkills(INITIAL_SKILLS);
-    setArmory(INITIAL_ARMORY);
-    setUplinks(INITIAL_UPLINKS);
-    setSoundEnabled(true);
-    setScanlinesEnabled(true);
-    setHueColor('hud-blue');
   };
 
   const handleConnectToggle = () => {
@@ -546,7 +534,6 @@ export default function App() {
                   onToggleHum={setHumEnabled}
                   hueColor={hueColor}
                   onSetHueColor={setHueColor}
-                  onResetDatabase={handleResetDatabase}
                 />
               )}
             </div>
