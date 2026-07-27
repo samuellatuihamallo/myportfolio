@@ -4,179 +4,200 @@
  */
 
 import React, { useState } from 'react';
-import { Quest, QuestStatus } from '../types';
-import { Target, CheckCircle2, Circle, Trophy, Terminal, Code2, PlusCircle, Trash2, X } from 'lucide-react';
+import { FolderGit2, CheckCircle2, Circle, Trophy, Terminal, Code2, PlusCircle, Trash2, X, ExternalLink, Github, Layers } from 'lucide-react';
 import { audioSynth } from '../utils/audio';
 
-interface QuestsViewProps {
-  quests: Quest[];
-  onCompleteQuest: (id: string, xpReward: number, skillReward?: string) => void;
-  onAddQuest: (quest: Quest) => void;
-  onDeleteQuest: (id: string) => void;
-  profileLevel: number;
-  isConnected?: boolean;
+export interface ProjectFeature {
+  id: string;
+  title: string;
+  isCompleted: boolean;
 }
 
-export const QuestsView: React.FC<QuestsViewProps> = ({
-  quests,
-  onCompleteQuest,
-  onAddQuest,
-  onDeleteQuest,
-  profileLevel,
-  isConnected = true,
+export interface Project {
+  id: string;
+  title: string;
+  category: 'INTERFACE' | 'BACKEND' | 'FULLSTACK' | 'MOBILE' | 'DATA';
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'ON_HOLD';
+  techStack: string[];
+  description: string;
+  features: ProjectFeature[];
+  githubUrl?: string;
+  liveUrl?: string;
+  completionXP: number;
+}
+
+interface ProjectsViewProps {
+  projects?: Project[];
+  onAddProject?: (project: Project) => void;
+  onDeleteProject?: (id: string) => void;
+  onToggleFeature?: (projectId: string, featureId: string) => void;
+  onCompleteProject?: (id: string) => void;
+}
+
+// Mock Data jika belum ada prop projects yang di-pass
+const DEFAULT_PROJECTS: Project[] = [
+  {
+    id: 'proj-1',
+    title: 'Cyberpunk HUD Dashboard',
+    category: 'INTERFACE',
+    status: 'IN_PROGRESS',
+    techStack: ['REACT', 'TYPESCRIPT', 'TAILWIND', 'LUCIDE'],
+    description: 'Antarmuka futuristik bertema Sci-Fi/HUD dengan analitik real-time dan efek suara synthesizer web audio.',
+    features: [
+      { id: 'f1', title: 'Integrasi Audio Synthesizer', isCompleted: true },
+      { id: 'f2', title: 'Komponen Visualizer Gelombang', isCompleted: true },
+      { id: 'f3', title: 'Responsive Grid Design untuk Mobile & Desktop', isCompleted: false },
+    ],
+    githubUrl: 'https://github.com',
+    liveUrl: 'https://demo.com',
+    completionXP: 1500,
+  },
+  {
+    id: 'proj-2',
+    title: 'Neural API Gateway',
+    category: 'BACKEND',
+    status: 'COMPLETED',
+    techStack: ['NODE.JS', 'EXPRESS', 'REDIS', 'DOCKER'],
+    description: 'Gateway microservices berperforma tinggi dengan rate limiter terdistribusi dan caching layer.',
+    features: [
+      { id: 'f1', title: 'Otentikasi JWT & Management Session', isCompleted: true },
+      { id: 'f2', title: 'Rate Limiting dengan Redis Store', isCompleted: true },
+    ],
+    githubUrl: 'https://github.com',
+    completionXP: 2000,
+  }
+];
+
+export const ProjectsView: React.FC<ProjectsViewProps> = ({
+  projects = DEFAULT_PROJECTS,
+  onAddProject,
+  onDeleteProject,
+  onToggleFeature,
+  onCompleteProject,
 }) => {
-  const [selectedQuestId, setSelectedQuestId] = useState<string>(quests[0]?.id || '');
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(projects[0]?.id || '');
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   
-  // Custom Quest Modal / Form State
-  const [isAddingQuest, setIsAddingQuest] = useState(false);
-  const [newQuestTitle, setNewQuestTitle] = useState('');
-  const [newQuestCategory, setNewQuestCategory] = useState<'INTERFACE' | 'BACKEND' | 'ARCH' | 'DATA'>('INTERFACE');
-  const [newQuestLevel, setNewQuestLevel] = useState(30);
-  const [newQuestDesc, setNewQuestDesc] = useState('');
-  const [newQuestTags, setNewQuestTags] = useState('');
-  const [newQuestRequirements, setNewQuestRequirements] = useState('');
+  // Modal State untuk Tambah Proyek Baru
+  const [isAddingProject, setIsAddingProject] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newCategory, setNewCategory] = useState<'INTERFACE' | 'BACKEND' | 'FULLSTACK' | 'MOBILE' | 'DATA'>('FULLSTACK');
+  const [newDesc, setNewDesc] = useState('');
+  const [newTechStack, setNewTechStack] = useState('');
+  const [newFeatures, setNewFeatures] = useState('');
+  const [newGithubUrl, setNewGithubUrl] = useState('');
+  const [newLiveUrl, setNewLiveUrl] = useState('');
 
-  // Hacking / Executing code simulation state for selected quest
-  const [isExecuting, setIsExecuting] = useState(false);
-  const [executionLogs, setExecutionLogs] = useState<string[]>([]);
-  const [checkedRequirements, setCheckedRequirements] = useState<Record<string, boolean>>({});
+  const selectedProject = projects.find((p) => p.id === selectedProjectId);
 
-  const selectedQuest = quests.find((q) => q.id === selectedQuestId);
-
-  const handleQuestSelect = (id: string) => {
+  const handleProjectSelect = (id: string) => {
     audioSynth.playClick();
-    setSelectedQuestId(id);
-    setIsExecuting(false);
-    setExecutionLogs([]);
-    setCheckedRequirements({});
+    setSelectedProjectId(id);
   };
 
-  const toggleRequirement = (reqIndex: number) => {
+  const handleToggleFeatureClick = (featureId: string) => {
     audioSynth.playClick();
-    const key = `${selectedQuestId}-${reqIndex}`;
-    setCheckedRequirements(prev => ({
-      ...prev,
-      [key]: !prev[key]
-    }));
-  };
-
-  const handleExecuteQuest = async () => {
-    if (!selectedQuest || selectedQuest.status === 'COMPLETED' || isExecuting) return;
-    
-    audioSynth.playClick();
-    setIsExecuting(true);
-    setExecutionLogs([]);
-
-    const logs = [
-      `UPLINK_ESTABLISHED // TARGET: QUEST_${selectedQuest.id.toUpperCase()}`,
-      `LOADING CRITICAL PARAMETERS // LEVEL ${selectedQuest.level}`,
-      `VALIDATING CODE ARCHITECTURES...`,
-      `PARSING SYMBOLS AND TYPE BOUNDARIES...`,
-      `COMMITTING SEGMENTED TRANSACTIONS TO DATABASE...`,
-      `RUNNING UNIT TESTS ON RECONSTRUCTION PHASES...`,
-      `PASS [12/12] INTEGRITY CHECKS GREEN`,
-      `UPLINK COMMITTED // HARVESTING REWARDS...`
-    ];
-
-    for (let i = 0; i < logs.length; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 350));
-      setExecutionLogs((prev) => [...prev, logs[i]]);
-      if (i % 2 === 0) {
-        audioSynth.playClick();
-      }
+    if (onToggleFeature && selectedProject) {
+      onToggleFeature(selectedProject.id, featureId);
     }
-
-    setTimeout(() => {
-      audioSynth.playSuccess();
-      onCompleteQuest(selectedQuest.id, selectedQuest.rewardXP, selectedQuest.rewardSkill);
-      setIsExecuting(false);
-    }, 400);
   };
 
-  const handleAddQuestSubmit = (e: React.FormEvent) => {
+  const handleAddProjectSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newQuestTitle.trim() || !newQuestDesc.trim()) {
+    if (!newTitle.trim() || !newDesc.trim()) {
       audioSynth.playAlert();
       return;
     }
 
-    const requirementsArray = newQuestRequirements
-      .split('\n')
-      .map((r) => r.trim())
-      .filter((r) => r.length > 0);
-
-    const tagsArray = newQuestTags
+    const techArray = newTechStack
       .split(',')
       .map((t) => t.trim().toUpperCase())
       .filter((t) => t.length > 0);
 
-    const newQuest: Quest = {
-      id: `q-${Date.now()}`,
-      title: newQuestTitle,
-      level: Number(newQuestLevel),
-      category: newQuestCategory,
-      status: 'ACTIVE',
-      tags: tagsArray.length > 0 ? tagsArray : [newQuestCategory],
-      description: newQuestDesc,
-      requirements: requirementsArray.length > 0 ? requirementsArray : ['Execute flawless developer deployment'],
-      rewardXP: Number(newQuestLevel) * 100,
+    const featureList: ProjectFeature[] = newFeatures
+      .split('\n')
+      .map((f, i) => ({
+        id: `feat-${Date.now()}-${i}`,
+        title: f.trim(),
+        isCompleted: false,
+      }))
+      .filter((f) => f.title.length > 0);
+
+    const newProject: Project = {
+      id: `proj-${Date.now()}`,
+      title: newTitle,
+      category: newCategory,
+      status: 'IN_PROGRESS',
+      techStack: techArray.length > 0 ? techArray : [newCategory],
+      description: newDesc,
+      features: featureList.length > 0 ? featureList : [{ id: 'f-def', title: 'Initial MVP Setup', isCompleted: false }],
+      githubUrl: newGithubUrl.trim() || undefined,
+      liveUrl: newLiveUrl.trim() || undefined,
+      completionXP: 1000,
     };
 
     audioSynth.playSuccess();
-    onAddQuest(newQuest);
-    setSelectedQuestId(newQuest.id);
-    setIsAddingQuest(false);
+    if (onAddProject) onAddProject(newProject);
+    setSelectedProjectId(newProject.id);
+    setIsAddingProject(false);
 
     // Reset Form
-    setNewQuestTitle('');
-    setNewQuestCategory('INTERFACE');
-    setNewQuestLevel(30);
-    setNewQuestDesc('');
-    setNewQuestTags('');
-    setNewQuestRequirements('');
+    setNewTitle('');
+    setNewCategory('FULLSTACK');
+    setNewDesc('');
+    setNewTechStack('');
+    setNewFeatures('');
+    setNewGithubUrl('');
+    setNewLiveUrl('');
   };
 
-  const handleDeleteQuest = (id: string, e: React.MouseEvent) => {
+  const handleDeleteProjectClick = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     audioSynth.playAlert();
-    onDeleteQuest(id);
-    if (selectedQuestId === id) {
-      const remaining = quests.filter(q => q.id !== id);
+    if (onDeleteProject) onDeleteProject(id);
+    if (selectedProjectId === id) {
+      const remaining = projects.filter(p => p.id !== id);
       if (remaining.length > 0) {
-        setSelectedQuestId(remaining[0].id);
+        setSelectedProjectId(remaining[0].id);
       }
     }
   };
 
-  const categories = ['ALL', 'INTERFACE', 'BACKEND', 'ARCH', 'DATA'];
+  const categories = ['ALL', 'INTERFACE', 'BACKEND', 'FULLSTACK', 'MOBILE', 'DATA'];
 
-  const filteredQuests = quests.filter((q) => {
+  const filteredProjects = projects.filter((p) => {
     if (activeCategory === 'ALL') return true;
-    return q.category === activeCategory;
+    return p.category === activeCategory;
   });
 
+  // Perhitungan persentase progres
+  const calculateProgress = (proj: Project) => {
+    if (!proj.features || proj.features.length === 0) return proj.status === 'COMPLETED' ? 100 : 0;
+    const completedCount = proj.features.filter(f => f.isCompleted).length;
+    return Math.round((completedCount / proj.features.length) * 100);
+  };
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full" id="quests_view">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full" id="projects_view">
       
-      {/* Left Column: Quest Listing (5/12 width) */}
+      {/* Left Column: Project Listing (5/12 width) */}
       <div className="lg:col-span-5 flex flex-col gap-4">
         <div className="flex justify-between items-center mb-1">
           <div className="flex items-center gap-2">
-            <Target className="w-5 h-5 text-hud-blue" />
+            <FolderGit2 className="w-5 h-5 text-hud-blue" />
             <h2 className="text-xl font-display font-bold text-white tracking-wide">
-              QUESTS_LOG
+              PROJECTS_PORTFOLIO
             </h2>
           </div>
           <button
             onClick={() => {
               audioSynth.playClick();
-              setIsAddingQuest(true);
+              setIsAddingProject(true);
             }}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-hud-blue/15 hover:bg-hud-blue/25 border border-hud-blue/30 hover:border-hud-blue/50 text-hud-blue font-mono text-[11px] tracking-wider rounded-lg transition-all cursor-pointer"
           >
             <PlusCircle className="w-3.5 h-3.5" />
-            ADD_QUEST
+            CREATE_PROJECT
           </button>
         </div>
 
@@ -200,34 +221,32 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
           ))}
         </div>
 
-        {/* Quests Scroll List */}
-        <div className={`flex flex-col gap-2.5 max-h-[600px] overflow-y-auto pr-1 scrollbar-hidden ${!isConnected ? 'overflow-hidden' : ''}`}>
-          {filteredQuests.length === 0 ? (
+        {/* Projects Scroll List */}
+        <div className="flex flex-col gap-2.5 max-h-[600px] overflow-y-auto pr-1 scrollbar-hidden">
+          {filteredProjects.length === 0 ? (
             <div className="text-center py-12 hud-glass rounded-lg text-hud-text-dim text-sm">
-              No quests detected in this network node.
+              Tidak ada proyek terdeteksi pada kategori ini.
             </div>
           ) : (
-            filteredQuests.map((quest) => {
-              const isSelected = quest.id === selectedQuestId;
-              const isCompleted = quest.status === 'COMPLETED';
-              const isCritical = quest.status === 'CRITICAL';
+            filteredProjects.map((project) => {
+              const isSelected = project.id === selectedProjectId;
+              const isCompleted = project.status === 'COMPLETED';
+              const progress = calculateProgress(project);
 
               return (
                 <div
-                  key={quest.id}
-                  onClick={() => handleQuestSelect(quest.id)}
+                  key={project.id}
+                  onClick={() => handleProjectSelect(project.id)}
                   className={`hud-glass p-4 rounded-xl border transition-all cursor-pointer relative group flex justify-between items-start ${
                     isSelected 
                       ? 'border-hud-blue/40 bg-hud-blue/[0.03] shadow-[0_0_15px_rgba(0,240,255,0.08)]' 
-                      : isCritical 
-                        ? 'border-red-500/20 hover:border-red-500/40 bg-red-500/[0.01]' 
-                        : 'border-white/5 hover:border-white/15'
+                      : 'border-white/5 hover:border-white/15'
                   }`}
                 >
-                  <div className="flex flex-col gap-1.5 flex-1">
+                  <div className="flex flex-col gap-1.5 flex-1 pr-2">
                     <div className="flex items-center gap-2">
                       <span className="text-[9px] font-mono text-hud-text-dim uppercase tracking-wider">
-                        LVL {quest.level} // {quest.category}
+                        {project.category} // {progress}% DONE
                       </span>
                       {isCompleted && (
                         <span className="w-1.5 h-1.5 rounded-full bg-hud-green" />
@@ -235,40 +254,42 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
                     </div>
                     
                     <h3 className={`text-md font-display font-bold transition-all ${
-                      isCompleted 
-                        ? 'text-hud-text-dim line-through decoration-hud-green/30' 
-                        : isSelected 
-                          ? 'text-hud-blue' 
-                          : 'text-white'
+                      isSelected ? 'text-hud-blue' : 'text-white'
                     }`}>
-                      {quest.title}
+                      {project.title}
                     </h3>
 
+                    {/* Progress Bar */}
+                    <div className="w-full bg-black/40 h-1.5 rounded-full overflow-hidden border border-white/5 my-1">
+                      <div 
+                        className={`h-full transition-all duration-300 ${isCompleted ? 'bg-hud-green' : 'bg-hud-blue'}`}
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {quest.tags.map(tag => (
-                        <span key={tag} className="text-[8px] font-mono bg-white/5 border border-white/10 text-hud-text-dim px-1 rounded">
-                          {tag}
+                      {project.techStack.map(tech => (
+                        <span key={tech} className="text-[8px] font-mono bg-white/5 border border-white/10 text-hud-text-dim px-1 rounded">
+                          {tech}
                         </span>
                       ))}
                     </div>
                   </div>
 
                   <div className="flex flex-col items-end gap-3 self-stretch justify-between pl-2">
-                    <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${
+                    <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded uppercase tracking-wider ${
                       isCompleted 
                         ? 'text-hud-green bg-hud-green/10 border border-hud-green/20' 
-                        : isCritical 
-                          ? 'text-red-400 bg-red-950/40 border border-red-500/30 animate-pulse' 
-                          : 'text-hud-blue bg-hud-blue/10 border border-hud-blue/20'
+                        : 'text-hud-blue bg-hud-blue/10 border border-hud-blue/20'
                     }`}>
-                      {quest.status}
+                      {project.status.replace('_', ' ')}
                     </span>
 
-                    {quest.id.startsWith('q-') && (
+                    {onDeleteProject && (
                       <button
-                        onClick={(e) => handleDeleteQuest(quest.id, e)}
+                        onClick={(e) => handleDeleteProjectClick(project.id, e)}
                         className="text-hud-text-dim hover:text-red-400 p-1 rounded hover:bg-white/5 transition-colors cursor-pointer"
-                        title="Delete Quest"
+                        title="Delete Project"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -281,9 +302,9 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
         </div>
       </div>
 
-      {/* Right Column: Quest View Details (7/12 width) */}
+      {/* Right Column: Project Details (7/12 width) */}
       <div className="lg:col-span-7">
-        {selectedQuest ? (
+        {selectedProject ? (
           <div className="hud-glass p-6 rounded-xl border border-white/10 flex flex-col gap-5 h-full relative overflow-hidden">
             
             {/* Background elements */}
@@ -291,154 +312,149 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
 
             <div className="flex flex-wrap justify-between items-center gap-2 border-b border-white/5 pb-3">
               <span className="text-[10px] font-mono text-hud-text-dim uppercase tracking-widest">
-                SYS_UID: QUEST_{selectedQuest.id.toUpperCase()} // LVL {selectedQuest.level} {selectedQuest.category}
+                PROJECT_ID: {selectedProject.id.toUpperCase()} // CATEGORY: {selectedProject.category}
               </span>
               <span className={`text-xs font-mono font-bold uppercase tracking-widest ${
-                selectedQuest.status === 'COMPLETED' ? 'text-hud-green' : 'text-hud-blue'
+                selectedProject.status === 'COMPLETED' ? 'text-hud-green' : 'text-hud-blue'
               }`}>
-                {selectedQuest.status}
+                {selectedProject.status.replace('_', ' ')}
               </span>
             </div>
 
             <div>
               <h2 className="text-2xl font-display font-extrabold text-white mb-2 leading-tight">
-                {selectedQuest.title}
+                {selectedProject.title}
               </h2>
               <p className="text-hud-text-dim text-sm font-sans leading-relaxed">
-                {selectedQuest.description}
+                {selectedProject.description}
               </p>
             </div>
 
-            {/* Tasks / Objectives Checklist */}
-            <div className="flex flex-col gap-3">
-              <span className="text-[10px] font-mono text-hud-blue font-bold tracking-widest">
-                UPLINK_OBJECTIVES:
-              </span>
-              <div className="flex flex-col gap-2">
-                {selectedQuest.requirements.map((req, idx) => {
-                  const reqKey = `${selectedQuest.id}-${idx}`;
-                  const isChecked = checkedRequirements[reqKey] || selectedQuest.status === 'COMPLETED';
-                  
-                  return (
-                    <div 
-                      key={idx}
-                      onClick={() => {
-                        if (selectedQuest.status !== 'COMPLETED') {
-                          toggleRequirement(idx);
-                        }
-                      }}
-                      className={`flex items-start gap-3 p-3 rounded-lg border transition-all select-none ${
-                        selectedQuest.status === 'COMPLETED'
-                          ? 'border-hud-green/10 bg-hud-green/[0.01]'
-                          : isChecked
-                            ? 'border-hud-blue/20 bg-hud-blue/[0.02] cursor-pointer'
-                            : 'border-white/5 hover:border-white/10 hover:bg-white/[0.01] cursor-pointer'
-                      }`}
-                    >
-                      {isChecked ? (
-                        <CheckCircle2 className={`w-4 h-4 mt-0.5 shrink-0 ${
-                          selectedQuest.status === 'COMPLETED' ? 'text-hud-green' : 'text-hud-blue'
-                        }`} />
-                      ) : (
-                        <Circle className="w-4 h-4 mt-0.5 shrink-0 text-hud-text-dim group-hover:text-white" />
-                      )}
-                      <span className={`text-xs font-mono leading-relaxed ${
-                        isChecked 
-                          ? 'text-hud-text-dim line-through decoration-white/20' 
-                          : 'text-white'
-                      }`}>
-                        {req}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Reward Information */}
-            <div className="grid grid-cols-2 gap-4 border-t border-b border-white/5 py-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-hud-blue/10 rounded-lg border border-hud-blue/20">
-                  <Trophy className="w-5 h-5 text-hud-blue" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[9px] font-mono text-hud-text-dim">REWARD_XP</span>
-                  <span className="text-sm font-display font-bold text-white">+{selectedQuest.rewardXP} XP</span>
-                </div>
-              </div>
-
-              {selectedQuest.rewardSkill && (
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-hud-purple/10 rounded-lg border border-hud-purple/20">
-                    <Code2 className="w-5 h-5 text-hud-purple" />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-[9px] font-mono text-hud-text-dim">REWARD_UNLOCK</span>
-                    <span className="text-sm font-display font-bold text-white">{selectedQuest.rewardSkill}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Execution / Code terminal block */}
-            {isExecuting && (
-              <div className="flex-1 bg-black/80 border border-hud-blue/30 rounded-lg p-4 font-mono text-xs text-hud-blue space-y-1 h-44 overflow-y-auto">
-                <div className="flex justify-between items-center text-[10px] text-hud-text-dim border-b border-hud-blue/20 pb-1 mb-2">
-                  <div className="flex items-center gap-1.5">
-                    <Terminal className="w-3 h-3 text-hud-blue" />
-                    <span>SYS_KINETIC_SHELL v2.0</span>
-                  </div>
-                  <span className="animate-pulse">COMMUNICATION ONLINE</span>
-                </div>
-                {executionLogs.map((log, idx) => (
-                  <div key={idx} className="leading-relaxed">
-                    <span className="text-hud-text-dim pr-1.5">&gt;</span> {log}
-                  </div>
-                ))}
-                <div className="w-2 h-4 bg-hud-blue inline-block animate-pulse ml-1" />
-              </div>
-            )}
-
-            {/* Bottom Execute Button */}
-            {!isExecuting && (
-              <div className="mt-auto">
-                {selectedQuest.status === 'COMPLETED' ? (
-                  <div className="w-full py-3.5 bg-hud-green/10 border border-hud-green/30 text-hud-green font-mono text-center text-xs tracking-widest rounded-lg flex items-center justify-center gap-2 uppercase">
-                    <CheckCircle2 className="w-4 h-4" />
-                    Quest fully cleared and synced with mainframe
-                  </div>
-                ) : (
-                  <button
-                    onClick={handleExecuteQuest}
-                    className="w-full py-3.5 bg-hud-blue hover:bg-hud-blue/90 text-black font-display font-extrabold text-xs tracking-widest rounded-lg flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(0,240,255,0.2)] hover:shadow-[0_0_25px_rgba(0,240,255,0.4)] cursor-pointer group uppercase hud-clip-br"
+            {/* Links / Repositories */}
+            {(selectedProject.githubUrl || selectedProject.liveUrl) && (
+              <div className="flex gap-3">
+                {selectedProject.githubUrl && (
+                  <a
+                    href={selectedProject.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-lg text-xs font-mono transition-all"
                   >
-                    <Code2 className="w-4 h-4 transition-transform group-hover:rotate-12" />
-                    EXECUTE_CONTRACT // SYNC QUEST
-                  </button>
+                    <Github className="w-3.5 h-3.5" />
+                    REPOSITORY
+                  </a>
+                )}
+                {selectedProject.liveUrl && (
+                  <a
+                    href={selectedProject.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-hud-blue/10 hover:bg-hud-blue/20 border border-hud-blue/30 text-hud-blue rounded-lg text-xs font-mono transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    LIVE_DEMO
+                  </a>
                 )}
               </div>
             )}
+
+            {/* Project Modules & Deliverables checklist */}
+            <div className="flex flex-col gap-3">
+              <div className="flex justify-between items-center">
+                <span className="text-[10px] font-mono text-hud-blue font-bold tracking-widest">
+                  MODULES_&_DELIVERABLES:
+                </span>
+                <span className="text-[10px] font-mono text-hud-text-dim">
+                  {calculateProgress(selectedProject)}% COMPLETED
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {selectedProject.features.map((feature) => (
+                  <div 
+                    key={feature.id}
+                    onClick={() => handleToggleFeatureClick(feature.id)}
+                    className={`flex items-start gap-3 p-3 rounded-lg border transition-all select-none cursor-pointer ${
+                      feature.isCompleted
+                        ? 'border-hud-green/20 bg-hud-green/[0.02]'
+                        : 'border-white/5 hover:border-white/10 hover:bg-white/[0.01]'
+                    }`}
+                  >
+                    {feature.isCompleted ? (
+                      <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-hud-green" />
+                    ) : (
+                      <Circle className="w-4 h-4 mt-0.5 shrink-0 text-hud-text-dim group-hover:text-white" />
+                    )}
+                    <span className={`text-xs font-mono leading-relaxed ${
+                      feature.isCompleted ? 'text-hud-text-dim line-through decoration-white/20' : 'text-white'
+                    }`}>
+                      {feature.title}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Tech Stack Footer Info */}
+            <div className="grid grid-cols-2 gap-4 border-t border-white/5 pt-4 mt-auto">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-hud-blue/10 rounded-lg border border-hud-blue/20">
+                  <Layers className="w-5 h-5 text-hud-blue" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[9px] font-mono text-hud-text-dim">TOTAL_TECH_STACK</span>
+                  <span className="text-xs font-display font-bold text-white">
+                    {selectedProject.techStack.join(', ')}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-hud-purple/10 rounded-lg border border-hud-purple/20">
+                  <Trophy className="w-5 h-5 text-hud-purple" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[9px] font-mono text-hud-text-dim">REWARD_XP</span>
+                  <span className="text-xs font-display font-bold text-white">+{selectedProject.completionXP} XP</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Complete Project Button */}
+            {selectedProject.status !== 'COMPLETED' && onCompleteProject && (
+              <button
+                onClick={() => {
+                  audioSynth.playSuccess();
+                  onCompleteProject(selectedProject.id);
+                }}
+                className="w-full py-3 bg-hud-blue hover:bg-hud-blue/90 text-black font-display font-extrabold text-xs tracking-widest rounded-lg flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(0,240,255,0.2)] cursor-pointer uppercase hud-clip-br mt-2"
+              >
+                <Code2 className="w-4 h-4" />
+                MARK_PROJECT_AS_COMPLETED
+              </button>
+            )}
+
           </div>
         ) : (
           <div className="hud-glass p-12 rounded-xl border border-white/10 text-center text-hud-text-dim text-sm h-full flex flex-col justify-center items-center">
-            Select a developer quest from the log database.
+            Pilih proyek dari daftar di sebelah kiri untuk melihat detail.
           </div>
         )}
       </div>
 
-      {/* Add Custom Quest Modal */}
-      {isAddingQuest && (
+      {/* Add Custom Project Modal */}
+      {isAddingProject && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="hud-glass rounded-xl border border-white/15 p-6 w-full max-w-xl flex flex-col gap-4 animate-in fade-in zoom-in duration-200">
             <div className="flex justify-between items-center border-b border-white/10 pb-3">
               <h3 className="text-lg font-display font-bold text-white flex items-center gap-2">
                 <PlusCircle className="w-5 h-5 text-hud-blue" />
-                INITIATE_CUSTOM_QUEST
+                INITIATE_NEW_PROJECT
               </h3>
               <button
                 onClick={() => {
                   audioSynth.playClick();
-                  setIsAddingQuest(false);
+                  setIsAddingProject(false);
                 }}
                 className="text-hud-text-dim hover:text-white p-1 rounded hover:bg-white/5 transition-colors cursor-pointer"
               >
@@ -446,16 +462,16 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={handleAddQuestSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleAddProjectSubmit} className="flex flex-col gap-4 max-h-[80vh] overflow-y-auto pr-1">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-mono text-hud-blue tracking-wider">QUEST_NAME</label>
+                  <label className="text-[10px] font-mono text-hud-blue tracking-wider">PROJECT_TITLE</label>
                   <input
                     type="text"
                     required
-                    value={newQuestTitle}
-                    onChange={(e) => setNewQuestTitle(e.target.value)}
-                    placeholder="e.g. Implement Docker Configs"
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    placeholder="e.g. E-Commerce Microservices"
                     className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
                   />
                 </div>
@@ -463,72 +479,82 @@ export const QuestsView: React.FC<QuestsViewProps> = ({
                 <div className="flex flex-col gap-1">
                   <label className="text-[10px] font-mono text-hud-blue tracking-wider">CATEGORY</label>
                   <select
-                    value={newQuestCategory}
-                    onChange={(e: any) => setNewQuestCategory(e.target.value)}
+                    value={newCategory}
+                    onChange={(e: any) => setNewCategory(e.target.value)}
                     className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
                   >
                     <option value="INTERFACE">INTERFACE (Frontend)</option>
-                    <option value="BACKEND">BACKEND (Servers)</option>
-                    <option value="ARCH">ARCH (Database/Devops)</option>
-                    <option value="DATA">DATA (AI/Pipelines)</option>
+                    <option value="BACKEND">BACKEND (API/Server)</option>
+                    <option value="FULLSTACK">FULLSTACK (Web Application)</option>
+                    <option value="MOBILE">MOBILE (Android/iOS)</option>
+                    <option value="DATA">DATA (AI/ML Pipeline)</option>
                   </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-mono text-hud-blue tracking-wider">SUGGESTED_LEVEL</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100"
-                    required
-                    value={newQuestLevel}
-                    onChange={(e) => setNewQuestLevel(Number(e.target.value))}
-                    className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
-                  />
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label className="text-[10px] font-mono text-hud-blue tracking-wider">TECH_TAGS (COMMA SEPARATED)</label>
-                  <input
-                    type="text"
-                    value={newQuestTags}
-                    onChange={(e) => setNewQuestTags(e.target.value)}
-                    placeholder="e.g. DOCKER, K8S, AWS"
-                    className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
-                  />
-                </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-[10px] font-mono text-hud-blue tracking-wider">TECH_STACK (COMMA SEPARATED)</label>
+                <input
+                  type="text"
+                  value={newTechStack}
+                  onChange={(e) => setNewTechStack(e.target.value)}
+                  placeholder="e.g. REACT, NODEJS, POSTGRESQL, DOCKER"
+                  className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
+                />
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-mono text-hud-blue tracking-wider">QUEST_DESCRIPTION</label>
+                <label className="text-[10px] font-mono text-hud-blue tracking-wider">DESCRIPTION</label>
                 <textarea
                   required
                   rows={2}
-                  value={newQuestDesc}
-                  onChange={(e) => setNewQuestDesc(e.target.value)}
-                  placeholder="Outline the scope and stakes of this custom developer mission..."
+                  value={newDesc}
+                  onChange={(e) => setNewDesc(e.target.value)}
+                  placeholder="Penjelasan singkat mengenai tujuan dan arsitektur proyek..."
                   className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-sans"
                 />
               </div>
 
               <div className="flex flex-col gap-1">
-                <label className="text-[10px] font-mono text-hud-blue tracking-wider">MILESTONES / COMPILATION STEPS (ONE PER LINE)</label>
+                <label className="text-[10px] font-mono text-hud-blue tracking-wider">DELIVERABLES / FEATURES (1 PER BARIS)</label>
                 <textarea
                   rows={3}
-                  value={newQuestRequirements}
-                  onChange={(e) => setNewQuestRequirements(e.target.value)}
-                  placeholder="e.g. Configure compose files&#10;Verify persistent volume mappings&#10;Deploy cluster node telemetry"
+                  value={newFeatures}
+                  onChange={(e) => setNewFeatures(e.target.value)}
+                  placeholder="e.g. Desain skema database&#10;Implementasi endpoint Auth&#10;Integrasi Payment Gateway"
                   className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
                 />
               </div>
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-mono text-hud-blue tracking-wider">GITHUB_URL (OPTIONAL)</label>
+                  <input
+                    type="url"
+                    value={newGithubUrl}
+                    onChange={(e) => setNewGithubUrl(e.target.value)}
+                    placeholder="https://github.com/username/repo"
+                    className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label className="text-[10px] font-mono text-hud-blue tracking-wider">LIVE_DEMO_URL (OPTIONAL)</label>
+                  <input
+                    type="url"
+                    value={newLiveUrl}
+                    onChange={(e) => setNewLiveUrl(e.target.value)}
+                    placeholder="https://my-app.vercel.app"
+                    className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
+                  />
+                </div>
+              </div>
+
               <button
                 type="submit"
-                className="w-full py-3 bg-hud-blue hover:bg-hud-blue/90 text-black font-display font-extrabold text-xs tracking-widest rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.25)]"
+                className="w-full py-3 bg-hud-blue hover:bg-hud-blue/90 text-black font-display font-extrabold text-xs tracking-widest rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.25)] mt-2"
               >
-                INITIATE_TACTICAL_CONTRACT
+                CREATE_PROJECT_MANIFEST
               </button>
             </form>
           </div>
