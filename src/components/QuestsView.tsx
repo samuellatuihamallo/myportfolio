@@ -78,7 +78,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   // Modal State untuk Tambah Proyek Baru
   const [isAddingProject, setIsAddingProject] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newCategory, setNewCategory] = useState<Project['category']>('FULLSTACK');
+  const [newCategory, setNewCategory] = useState<'INTERFACE' | 'BACKEND' | 'FULLSTACK' | 'MOBILE' | 'DATA'>('FULLSTACK');
   const [newDesc, setNewDesc] = useState('');
   const [newTechStack, setNewTechStack] = useState('');
   const [newFeatures, setNewFeatures] = useState('');
@@ -88,12 +88,12 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   const selectedProject = projects.find((p) => p.id === selectedProjectId);
 
   const handleProjectSelect = (id: string) => {
-    audioSynth?.playClick?.();
+    audioSynth.playClick();
     setSelectedProjectId(id);
   };
 
   const handleToggleFeatureClick = (featureId: string) => {
-    audioSynth?.playClick?.();
+    audioSynth.playClick();
     if (onToggleFeature && selectedProject) {
       onToggleFeature(selectedProject.id, featureId);
     }
@@ -102,7 +102,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   const handleAddProjectSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newDesc.trim()) {
-      audioSynth?.playAlert?.();
+      audioSynth.playAlert();
       return;
     }
 
@@ -132,7 +132,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       liveUrl: newLiveUrl.trim() || undefined,
     };
 
-    audioSynth?.playSuccess?.();
+    audioSynth.playSuccess();
     if (onAddProject) onAddProject(newProject);
     setSelectedProjectId(newProject.id);
     setIsAddingProject(false);
@@ -149,7 +149,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
 
   const handleDeleteProjectClick = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    audioSynth?.playAlert?.();
+    audioSynth.playAlert();
     if (onDeleteProject) onDeleteProject(id);
     if (selectedProjectId === id) {
       const remaining = projects.filter(p => p.id !== id);
@@ -187,7 +187,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           </div>
           <button
             onClick={() => {
-              audioSynth?.playClick?.();
+              audioSynth.playClick();
               setIsAddingProject(true);
             }}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-hud-blue/15 hover:bg-hud-blue/25 border border-hud-blue/30 hover:border-hud-blue/50 text-hud-blue font-mono text-[11px] tracking-wider rounded-lg transition-all cursor-pointer"
@@ -203,7 +203,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             <button
               key={cat}
               onClick={() => {
-                audioSynth?.playClick?.();
+                audioSynth.playClick();
                 setActiveCategory(cat);
               }}
               className={`flex-1 min-w-[60px] text-center py-1.5 text-[10px] font-mono tracking-widest rounded-md uppercase transition-all cursor-pointer ${
@@ -410,7 +410,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             {selectedProject.status !== 'COMPLETED' && onCompleteProject && (
               <button
                 onClick={() => {
-                  audioSynth?.playSuccess?.();
+                  audioSynth.playSuccess();
                   onCompleteProject(selectedProject.id);
                 }}
                 className="w-full py-3 bg-hud-blue hover:bg-hud-blue/90 text-black font-display font-extrabold text-xs tracking-widest rounded-lg flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(0,240,255,0.2)] cursor-pointer uppercase hud-clip-br mt-2"
@@ -439,7 +439,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               </h3>
               <button
                 onClick={() => {
-                  audioSynth?.playClick?.();
+                  audioSynth.playClick();
                   setIsAddingProject(false);
                 }}
                 className="text-hud-text-dim hover:text-white p-1 rounded hover:bg-white/5 transition-colors cursor-pointer"
@@ -466,7 +466,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                   <label className="text-[10px] font-mono text-hud-blue tracking-wider">CATEGORY</label>
                   <select
                     value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value as Project['category'])}
+                    onChange={(e: any) => setNewCategory(e.target.value)}
                     className="bg-black/40 border border-white/10 focus:border-hud-blue rounded-lg px-3 py-2 text-xs text-white outline-none font-mono"
                   >
                     <option value="INTERFACE">INTERFACE (Frontend)</option>
@@ -550,6 +550,3 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
     </div>
   );
 };
-
-// Menambahkan Default Export agar kompatibel dengan named import maupun default import saat dipanggil di App.tsx
-export default ProjectsView;
