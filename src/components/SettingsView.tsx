@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { CharacterProfile } from '../types';
-import { Settings, Volume2, VolumeX, Eye, EyeOff, Radio, RefreshCw, Cpu } from 'lucide-react';
+import { Settings, Volume2, VolumeX, Eye, EyeOff, Radio, Cpu } from 'lucide-react';
 import { audioSynth } from '../utils/audio';
 
 interface SettingsViewProps {
@@ -19,7 +19,6 @@ interface SettingsViewProps {
   onToggleHum: (enabled: boolean) => void;
   hueColor: string;
   onSetHueColor: (color: string) => void;
-  onResetDatabase: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -33,7 +32,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onToggleHum,
   hueColor,
   onSetHueColor,
-  onResetDatabase,
 }) => {
   const [tempName, setTempName] = useState(profile.name);
   const [tempTitle, setTempTitle] = useState(profile.title);
@@ -75,16 +73,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleHueSelect = (color: string) => {
     audioSynth.playClick();
     onSetHueColor(color);
-  };
-
-  const handleReset = () => {
-    if (window.confirm('WARNING: Resetting database will purge custom quests, attributes and logged messages. Confirm?')) {
-      audioSynth.playAlert();
-      onResetDatabase();
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
-    }
   };
 
   return (
@@ -328,23 +316,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </button>
             </div>
           </div>
-        </div>
-
-        {/* Purge Database / Disaster block */}
-        <div className="hud-glass p-6 rounded-xl border border-red-500/10 flex flex-col gap-4 bg-red-950/5">
-          <span className="text-xs font-mono font-bold text-red-400 uppercase tracking-widest">
-            // CRITICAL_RECOVERY_SECTOR
-          </span>
-          <p className="text-[10px] font-mono text-hud-text-dim leading-relaxed">
-            Purging terminal state clears structural attributes point pools, deleted customized quests and archived secure transmissions. This process is irreversible.
-          </p>
-          <button
-            onClick={handleReset}
-            className="w-full py-2.5 bg-red-950/40 border border-red-500/30 hover:bg-red-500 hover:text-black hover:border-transparent text-red-400 font-mono text-xs tracking-widest rounded-lg flex items-center justify-center gap-2 transition-all cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            FACTORY_PURGE_DB
-          </button>
         </div>
 
       </div>
