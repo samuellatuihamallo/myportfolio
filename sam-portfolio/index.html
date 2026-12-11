@@ -1,0 +1,2901 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Samuel Latuihamallo — Indie Game &amp; Full-Stack Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            midnight: '#090d16',
+            deepLake: '#0f172a',
+            nightCard: '#11192c',
+            pineDark: '#102420',
+            fireCore: '#facc15',
+            fireOrange: '#f97316',
+            emberRed: '#dc2626',
+            tentWarm: '#d97706',
+            starLight: '#fef08a',
+          },
+          fontFamily: {
+            pixel: ['"Press Start 2P"', 'monospace'],
+            vt: ['"VT323"', 'monospace'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --cursor-x: 50vw;
+      --cursor-y: 35vh;
+      --beam-radius: 360px;
+      --beam-core-alpha: 0.14;
+      --beam-mid-alpha: 0.06;
+      --ambient-darkness: 0.34;
+      --flashlight-opacity: 1;
+    }
+
+    canvas.pixel-canvas {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Smooth, natural radial flashlight beam WITHOUT any checkered or square grid boxes */
+    #flashlightBeamLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      opacity: var(--flashlight-opacity);
+      transition: opacity 0.25s ease;
+      background: radial-gradient(
+        circle var(--beam-radius) at var(--cursor-x) var(--cursor-y),
+        rgba(254, 243, 199, var(--beam-core-alpha)) 0%,
+        rgba(251, 191, 36, var(--beam-mid-alpha)) 36%,
+        rgba(9, 13, 22, 0.14) 70%,
+        rgba(6, 9, 16, var(--ambient-darkness)) 100%
+      );
+    }
+
+    /* Pixel-art RPG Borders & Cards */
+    .pixel-box {
+      position: relative;
+      background-color: rgba(17, 25, 44, 0.90);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid #293859;
+      box-shadow: 0 10px 25px -5px rgba(2, 6, 23, 0.45);
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
+    }
+
+    .pixel-box:hover {
+      border-color: #f59e0b;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -5px rgba(2, 6, 23, 0.55), 0 0 18px rgba(245, 158, 11, 0.16);
+    }
+
+    /* Walking Pixel Crabs Aura Around Hovered Cards (Dark & Light Mode) */
+    .card-water-canvas {
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 35;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .card-water-canvas.is-active {
+      opacity: 1;
+    }
+
+    .pixel-box:hover {
+      border-color: #f59e0b;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -5px rgba(2, 6, 23, 0.55), 0 0 18px rgba(245, 158, 11, 0.16);
+    }
+
+    /* Daylight RPG Theme Overrides */
+    body.light-theme {
+      background-color: #f3efe6;
+      color: #1e293b;
+    }
+
+    body.light-theme header {
+      background-color: rgba(248, 244, 235, 0.92);
+      border-color: #cbd5e1;
+    }
+
+    body.light-theme header nav {
+      color: #334155;
+    }
+
+    body.light-theme header a[href="#hero"] {
+      color: #b45309;
+    }
+
+    body.light-theme #mobileNav {
+      background-color: #faf7f0;
+      border-color: #cbd5e1;
+    }
+
+    body.light-theme #mobileNav a {
+      color: #1e293b;
+    }
+
+    body.light-theme .nav-pixel-btn {
+      background-color: #ffffff;
+      border-color: #cbd5e1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      color: #1e293b;
+    }
+
+    body.light-theme .nav-pixel-btn:hover {
+      border-color: #d97706;
+    }
+
+    body.light-theme .pixel-box {
+      background-color: rgba(255, 252, 245, 0.94);
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+
+    body.light-theme .pixel-box:hover {
+      border-color: #d97706;
+      box-shadow: 0 12px 28px -5px rgba(15, 23, 42, 0.12), 0 0 18px rgba(217, 119, 6, 0.15);
+    }
+
+    body.light-theme .pixel-btn-secondary {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      color: #1e293b;
+    }
+
+    body.light-theme .nav-pixel-btn:hover {
+      background-color: #fef3c7 !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.22);
+    }
+
+    body.light-theme .pixel-box {
+      background-color: rgba(255, 252, 245, 0.96);
+      border: 1.5px solid rgba(203, 213, 225, 0.85);
+      box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.08);
+    }
+
+    body.light-theme .pixel-box:hover {
+      background-color: #ffffff;
+      border-color: #d97706;
+      transform: translateY(-3px);
+      box-shadow: 0 14px 30px -6px rgba(15, 23, 42, 0.16), 0 0 0 2px rgba(245, 158, 11, 0.28);
+    }
+
+    body.light-theme .pixel-btn {
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    body.light-theme .pixel-btn:hover {
+      background-color: #f59e0b !important;
+      border-color: #b45309 !important;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -4px rgba(217, 119, 6, 0.45);
+    }
+
+    body.light-theme .pixel-btn-secondary {
+      background-color: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      color: #1e293b;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    body.light-theme .pixel-btn-secondary:hover {
+      background-color: #fef3c7 !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -4px rgba(217, 119, 6, 0.28);
+    }
+
+    body.light-theme .inv-tab:hover,
+    body.light-theme .filter-btn:hover {
+      background-color: #fef3c7 !important;
+      border-color: #d97706 !important;
+      color: #92400e !important;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.22);
+    }
+
+    body.light-theme .inv-slot {
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    body.light-theme .inv-slot:hover {
+      background-color: #fef3c7 !important;
+      border-color: #d97706 !important;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(217, 119, 6, 0.24);
+    }
+
+    body.light-theme .open-quest-btn:hover {
+      color: #92400e !important;
+      text-decoration: underline;
+    }
+
+    body.light-theme .text-white {
+      color: #0f172a !important;
+    }
+
+    /* Keep section headings above the deep blue lake background bright white in light mode */
+    body.light-theme #underwaterDepthWrapper section > div > div:first-child h2 {
+      color: #ffffff !important;
+      text-shadow: 0 2px 10px rgba(4, 28, 44, 0.65);
+    }
+
+    body.light-theme #underwaterDepthWrapper section > div > div:first-child .bg-slate-800\/80 {
+      background-color: rgba(186, 230, 253, 0.35) !important;
+    }
+
+    body.light-theme .text-slate-100,
+    body.light-theme .text-slate-200 {
+      color: #1e293b !important;
+    }
+
+    body.light-theme .text-slate-300 {
+      color: #334155 !important;
+    }
+
+    body.light-theme .text-slate-400 {
+      color: #475569 !important;
+    }
+
+    body.light-theme .text-amber-400 {
+      color: #b45309 !important;
+    }
+
+    body.light-theme .text-amber-300 {
+      color: #c2410c !important;
+    }
+
+    body.light-theme .text-amber-200,
+    body.light-theme .text-amber-200\/90,
+    body.light-theme .text-amber-200\/80 {
+      color: #9a3412 !important;
+    }
+
+    body.light-theme .text-emerald-400,
+    body.light-theme .text-emerald-300 {
+      color: #047857 !important;
+    }
+
+    body.light-theme .text-orange-400,
+    body.light-theme .text-orange-300 {
+      color: #c2410c !important;
+    }
+
+    body.light-theme .bg-midnight,
+    body.light-theme .bg-midnight\/90,
+    body.light-theme .bg-nightCard {
+      background-color: #efe9dc !important;
+    }
+
+    body.light-theme .bg-deepLake\/40 {
+      background-color: rgba(226, 232, 240, 0.65) !important;
+    }
+
+    body.light-theme .border-slate-800,
+    body.light-theme .border-slate-800\/80,
+    body.light-theme .border-slate-700,
+    body.light-theme .border-slate-700\/80 {
+      border-color: #cbd5e1 !important;
+    }
+
+    body.light-theme #hero {
+      border-bottom: 2px solid #ffffff;
+    }
+
+    body.light-theme #heroGradientTop {
+      background: linear-gradient(to bottom, rgba(243, 239, 230, 0.35) 0%, transparent 55%, rgba(255, 255, 255, 0.88) 100%);
+    }
+
+    body.light-theme #heroGradientSide {
+      background: linear-gradient(to right, rgba(243, 239, 230, 0.55) 0%, rgba(243, 239, 230, 0.12) 45%, transparent 72%);
+    }
+
+    body.light-theme #heroBottomPrompt {
+      color: #1e293b;
+      text-shadow: none;
+    }
+
+    body.light-theme #heroBottomPrompt .text-amber-400 {
+      color: #b45309 !important;
+    }
+
+    body.light-theme #heroGradientSide {
+      background: linear-gradient(to right, rgba(243, 239, 230, 0.55) 0%, rgba(243, 239, 230, 0.12) 45%, transparent 72%);
+    }
+
+    body.light-theme #heroBottomPrompt {
+      color: #0f172a;
+      font-weight: 600;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
+    }
+
+    body.light-theme #heroBottomPrompt .text-amber-400 {
+      color: #b45309 !important;
+      font-weight: 700;
+    }
+
+    /* Keep footer transparent so the deep underwater lakebed & Kraken canvas remains visible */
+    body.light-theme footer#contact {
+      background-color: transparent !important;
+    }
+
+    body.light-theme footer#contact .border-t {
+      border-color: rgba(186, 230, 253, 0.25) !important;
+    }
+
+    body.light-theme footer#contact > div > div:last-child span {
+      color: #bae6fd !important;
+    }
+
+    /* Clean subtle sunlight highlight in light mode without dark radial ring artifact */
+    body.light-theme #flashlightBeamLayer {
+      background: radial-gradient(
+        circle var(--beam-radius) at var(--cursor-x) var(--cursor-y),
+        rgba(255, 255, 255, var(--beam-core-alpha)) 0%,
+        rgba(254, 249, 195, var(--beam-mid-alpha)) 42%,
+        transparent 75%
+      );
+    }
+
+    body.light-theme input,
+    body.light-theme textarea {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #94a3b8 !important;
+    }
+
+    .pixel-btn {
+      position: relative;
+      border-radius: 16px;
+      border: 1.5px solid #fbbf24;
+      box-shadow: none;
+      transition: transform 0.08s ease, background-color 0.15s ease;
+    }
+
+    .pixel-btn:active {
+      transform: translateY(2px);
+    }
+
+    .pixel-btn-secondary {
+      border-radius: 16px;
+      border: 1.5px solid #475569;
+      box-shadow: none;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+
+    .pixel-btn-secondary:hover {
+      border-color: #f59e0b;
+    }
+
+    .pixel-btn-secondary:active {
+      transform: translateY(2px);
+    }
+
+    /* Clean Text-Only Navbar Buttons */
+    .nav-pixel-btn {
+      border-radius: 16px;
+      border: 1.5px solid #334155;
+      box-shadow: none;
+      transition: transform 0.08s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-pixel-btn:hover {
+      border-color: #f59e0b;
+    }
+
+    .nav-pixel-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Consistent 16px-18px Border Radius Across All Buttons & Interactive Slots */
+    button,
+    .inv-tab,
+    .filter-btn,
+    .inv-slot {
+      border-radius: 16px !important;
+    }
+
+    /* Clean Justified Paragraphs with Balanced Line Spacing */
+    .prose-justify {
+      text-align: justify;
+      text-justify: inter-word;
+      hyphens: auto;
+    }
+
+    /* Blinking Cursor */
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .animate-blink {
+      animation: blinkCursor 1s infinite;
+    }
+
+    /* Campfire Pulse Animation */
+    @keyframes campfireGlow {
+      0%, 100% {
+        box-shadow: 0 0 10px rgba(249, 115, 22, 0.55);
+      }
+      50% {
+        box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+      }
+    }
+
+    .campfire-badge {
+      animation: campfireGlow 2.2s infinite ease-in-out;
+    }
+
+    /* Hide default Chrome/Safari/Edge & Firefox scrollbar */
+    html, body {
+      cursor: none;
+      scrollbar-width: none; /* Firefox */
+      -ms-overflow-style: none; /* IE & Edge */
+    }
+    a, button, input, textarea, select, [role="button"] {
+      cursor: none;
+    }
+
+    /* Show default cursor in Light Mode */
+    body.light-theme,
+    body.light-theme html {
+      cursor: auto;
+    }
+    body.light-theme a,
+    body.light-theme button,
+    body.light-theme input,
+    body.light-theme textarea,
+    body.light-theme select,
+    body.light-theme [role="button"] {
+      cursor: pointer;
+    }
+    body.light-theme input[type="text"],
+    body.light-theme input[type="email"],
+    body.light-theme textarea {
+      cursor: text;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Opera */
+      width: 0;
+      height: 0;
+    }
+
+    /* Full-page Scroll-Driven Fishing Line & Bobber on the Right Edge */
+    #scrollFishingOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-midnight text-slate-100 font-sans antialiased selection:bg-amber-500 selection:text-midnight overflow-x-hidden">
+
+  <!-- Smooth Circular Radial Flashlight Layer (No Grid / No Square Boxes) -->
+  <div id="flashlightBeamLayer" aria-hidden="true"></div>
+
+  <!-- Full-Viewport Scroll-Synced Fishing Line Extending Downward from Fisherman -->
+  <canvas id="scrollFishingOverlay" class="pixel-canvas" aria-hidden="true"></canvas>
+
+  <!-- STICKY RETRO RPG NAVBAR (CLEAN TEXT-ONLY BUTTONS & LINKS WITHOUT ICONS) -->
+  <header class="fixed top-0 inset-x-0 z-50 bg-midnight/92 backdrop-blur-md border-b-2 border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Clean Text Brand -->
+      <a href="#hero" class="font-pixel text-[11px] sm:text-xs text-amber-300 hover:text-white tracking-wider transition-colors">
+        SAMUEL.DEV
+      </a>
+
+      <!-- Clean Text Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-6 font-mono text-xs tracking-wide text-slate-300">
+        <a href="#about" class="hover:text-amber-400 transition-colors">CHAR_SHEET</a>
+        <a href="#skills" class="hover:text-amber-400 transition-colors">INVENTORY</a>
+        <a href="#projects" class="hover:text-amber-400 transition-colors">QUESTS</a>
+        <a href="#milestones" class="hover:text-amber-400 transition-colors">LOGBOOK</a>
+        <a href="#contact" class="hover:text-amber-400 transition-colors">CAMPFIRE</a>
+      </nav>
+
+      <!-- Clean Text-Only Control Buttons (No Icons / No Dots) -->
+      <div class="flex items-center gap-2">
+        <button id="themeToggleBtn" type="button" title="Ganti Mode Gelap / Terang (Shortcut: T)"
+          class="nav-pixel-btn px-2.5 sm:px-3 py-1.5 bg-nightCard hover:bg-slate-800 font-mono text-[11px] font-semibold text-amber-300">
+          MODE: GELAP
+        </button>
+
+        <button id="flashlightToggleBtn" type="button" title="Ganti Mode Senter (Shortcut: F)"
+          class="nav-pixel-btn px-2.5 sm:px-3 py-1.5 bg-nightCard hover:bg-slate-800 font-mono text-[11px] font-semibold text-amber-300">
+          SENTER: ON
+        </button>
+
+        <button id="audioToggleBtn" type="button" title="Toggle Suara Api Unggun"
+          class="nav-pixel-btn px-2.5 sm:px-3 py-1.5 bg-nightCard hover:bg-slate-800 font-mono text-[11px] font-semibold text-slate-300">
+          CAMPFIRE: OFF
+        </button>
+
+        <button id="mobileMenuBtn" type="button" aria-label="Menu"
+          class="md:hidden nav-pixel-btn px-2.5 py-1.5 bg-nightCard font-mono text-[11px] font-semibold text-amber-300">
+          MENU
+        </button>
+      </div>
+    </div>
+
+    <!-- Clean Text Mobile Navigation Dropdown -->
+    <div id="mobileNav" class="hidden md:hidden bg-nightCard border-b-2 border-slate-800 px-4 py-3 space-y-2 font-mono text-xs">
+      <a href="#about" class="block py-1.5 text-slate-200 hover:text-amber-400">CHAR_SHEET</a>
+      <a href="#skills" class="block py-1.5 text-slate-200 hover:text-amber-400">INVENTORY</a>
+      <a href="#projects" class="block py-1.5 text-slate-200 hover:text-amber-400">QUESTS</a>
+      <a href="#milestones" class="block py-1.5 text-slate-200 hover:text-amber-400">LOGBOOK</a>
+      <a href="#contact" class="block py-1.5 text-slate-200 hover:text-amber-400">CAMPFIRE</a>
+    </div>
+  </header>
+
+  <!-- HERO SECTION: ANIMATED LAKESIDE PIXEL CANVAS + RPG DIALOGUE BOX -->
+  <section id="hero" class="relative pt-16 min-h-[94vh] flex flex-col justify-between border-b-2 border-white/80 overflow-hidden">
+    <!-- Full-bleed Pixel Art Canvas -->
+    <div class="absolute inset-0 z-0 bg-midnight">
+      <canvas id="lakesideCanvas" class="pixel-canvas w-full h-full block"></canvas>
+      <!-- Ambient gradient so RPG dialogue box stays sharp and legible without altering bottom water color -->
+      <div id="heroGradientTop" class="absolute inset-0 bg-gradient-to-b from-midnight/70 via-transparent to-transparent pointer-events-none"></div>
+      <div id="heroGradientSide" class="absolute inset-0 bg-gradient-to-r from-midnight/85 via-midnight/35 to-transparent pointer-events-none"></div>
+    </div>
+
+    <!-- RPG Hero Dialogue Window -->
+    <div class="relative z-10 max-w-6xl mx-auto w-full px-5 sm:px-8 py-12 my-auto">
+      <div class="max-w-2xl pixel-box rounded-2xl p-6 sm:p-9">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b-2 border-slate-800">
+          <div class="flex items-center gap-2">
+            <span class="font-pixel text-[9px] sm:text-[10px] text-amber-300">CAMPFIRE CHECKPOINT • SURAKARTA, ID</span>
+          </div>
+          <span class="font-pixel text-[9px] px-2.5 py-1 bg-amber-400/15 text-amber-300 border border-amber-400/50 rounded-lg">
+            INTERNSHIP
+          </span>
+        </div>
+
+        <p class="font-vt text-xl sm:text-2xl text-amber-300 mb-2">
+          &gt; Selamat datang di perkemahan tepi danau, traveler!
+        </p>
+
+        <h1 class="font-pixel text-lg sm:text-2xl md:text-3xl text-white leading-relaxed tracking-wide">
+          SAMUEL LATUIHAMALLO
+        </h1>
+
+        <p class="mt-3 font-mono text-xs sm:text-sm text-amber-200 font-semibold">
+          Full-Stack Web Developer &amp; Indie Game Creator
+        </p>
+
+        <p class="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed prose-justify">
+          Mahasiswa <span class="text-white font-semibold">S1 Rekayasa Perangkat Lunak (UPITRA)</span> yang meracik aplikasi web full-stack (<span class="text-amber-300">Next.js, Laravel 12, PostgreSQL</span>) serta membangun game strategi &amp; aset voxel 3D (<span class="text-amber-300">Unity C#, Roblox Lua, Blockbench</span>).
+        </p>
+
+        <div class="mt-7 flex flex-wrap items-center gap-3.5">
+          <a href="#projects"
+            class="pixel-btn px-5 py-3 bg-amber-400 hover:bg-amber-300 text-midnight font-pixel text-[10px] sm:text-xs tracking-wider">
+            EXPLORE QUESTS
+          </a>
+          <a href="#contact"
+            class="pixel-btn-secondary px-5 py-3 bg-nightCard hover:bg-slate-800 text-slate-100 font-pixel text-[10px] sm:text-xs">
+            SEND MESSAGE
+          </a>
+          <a href="https://github.com/samuellatuihamallo" target="_blank" rel="noopener noreferrer"
+            class="px-4 py-3 text-slate-300 hover:text-amber-300 font-vt text-xl transition-colors">
+            GitHub ↗
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Interactive Prompt Strip -->
+    <div id="heroBottomPrompt" class="relative z-10 max-w-6xl mx-auto w-full px-4 sm:px-6 pb-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate-300/90">
+      <span>🔦 Arahkan senter ke hutan &amp; danau untuk mengungkap detail • Klik air untuk membuat riak</span>
+      <span class="text-amber-400">TEKAN [T] MODE GELAP/TERANG • [F] SENTER</span>
+    </div>
+  </section>
+
+  <!-- UNDERWATER DEPTH WRAPPER: FROM BELOW PROFILE TO THE BOTTOM OF THE PAGE -->
+  <div id="underwaterDepthWrapper" class="relative overflow-hidden">
+    <!-- Dedicated Pixel-Art Deep Lake Background Canvas -->
+    <canvas id="underwaterBgCanvas" class="pixel-canvas absolute inset-0 w-full h-full pointer-events-none z-0" aria-hidden="true"></canvas>
+
+    <!-- SECTION 01: CHARACTER SHEET & PROFILE -->
+    <section id="about" class="py-24 sm:py-32 px-5 sm:px-8 relative z-10">
+      <div class="max-w-6xl mx-auto">
+        <!-- Section Heading -->
+        <div class="flex items-center gap-4 mb-12">
+          <h2 class="font-pixel text-lg sm:text-2xl text-white tracking-wide">CHARACTER SHEET</h2>
+          <div class="h-0.5 flex-1 bg-slate-800/80"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          <!-- RPG Character Card -->
+          <div class="lg:col-span-5 pixel-box rounded-2xl p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-4 pb-5 border-b-2 border-slate-800">
+                <!-- Pixel Lovebird Avatar -->
+                <div class="w-16 h-16 bg-slate-900 border-2 border-amber-400 rounded-lg flex items-center justify-center shrink-0 relative overflow-hidden">
+                  <svg viewBox="0 0 32 32" class="w-14 h-14" shape-rendering="crispEdges" aria-label="Pixel Lovebird Avatar">
+                    <!-- Outline / Dark Brown & Olive Contour -->
+                    <rect x="13" y="3" width="3" height="1" fill="#9a3412" />
+                    <rect x="11" y="4" width="2" height="1" fill="#9a3412" />
+                    <rect x="16" y="4" width="2" height="1" fill="#9a3412" />
+                    <rect x="10" y="5" width="1" height="1" fill="#9a3412" />
+                    <rect x="18" y="5" width="2" height="1" fill="#000000" />
+                    <rect x="9" y="6" width="1" height="1" fill="#9a3412" />
+                    <rect x="19" y="6" width="2" height="1" fill="#000000" />
+                    <rect x="8" y="7" width="1" height="7" fill="#9a3412" />
+                    <rect x="21" y="7" width="3" height="1" fill="#9a3412" />
+                    <rect x="24" y="8" width="1" height="1" fill="#9a3412" />
+                    <rect x="25" y="9" width="1" height="5" fill="#9a3412" />
+                    <rect x="9" y="14" width="2" height="1" fill="#9a3412" />
+
+                    <!-- Orange & Reddish-Orange Head -->
+                    <rect x="13" y="4" width="3" height="1" fill="#fb923c" />
+                    <rect x="11" y="5" width="7" height="1" fill="#fb923c" />
+                    <rect x="10" y="6" width="9" height="1" fill="#fb923c" />
+                    <rect x="9" y="7" width="12" height="2" fill="#fb923c" />
+                    <rect x="9" y="9" width="16" height="5" fill="#f97316" />
+                    <rect x="11" y="14" width="14" height="2" fill="#f97316" />
+
+                    <!-- Dark Eye & Cheek Detail -->
+                    <rect x="13" y="7" width="4" height="1" fill="#475569" />
+                    <rect x="12" y="8" width="1" height="4" fill="#475569" />
+                    <rect x="13" y="8" width="5" height="4" fill="#ea580c" />
+                    <rect x="18" y="9" width="1" height="3" fill="#7c2d12" />
+                    <rect x="13" y="11" width="5" height="1" fill="#7c2d12" />
+                    <rect x="12" y="12" width="6" height="1" fill="#9a3412" />
+                    <rect x="15" y="9" width="1" height="1" fill="#fb923c" />
+
+                    <!-- Highlight on Top Head -->
+                    <rect x="17" y="5" width="1" height="1" fill="#ffffff" />
+                    <rect x="18" y="6" width="1" height="1" fill="#ffffff" />
+                    <rect x="20" y="7" width="2" height="1" fill="#ffffff" />
+                    <rect x="23" y="8" width="1" height="1" fill="#fed7aa" />
+                    <rect x="24" y="9" width="1" height="2" fill="#fed7aa" />
+
+                    <!-- Beak (Black & White on Left) -->
+                    <rect x="9" y="10" width="2" height="1" fill="#ffffff" />
+                    <rect x="8" y="11" width="2" height="3" fill="#000000" />
+                    <rect x="10" y="11" width="1" height="3" fill="#ffffff" />
+                    <rect x="10" y="13" width="2" height="1" fill="#fdba74" />
+
+                    <!-- Yellow-Orange Chest Transition -->
+                    <rect x="11" y="15" width="14" height="2" fill="#fbbf24" />
+                    <rect x="12" y="17" width="13" height="2" fill="#fde047" />
+                    <rect x="14" y="19" width="12" height="4" fill="#fef08a" />
+                    <rect x="15" y="23" width="10" height="2" fill="#d9f99d" />
+
+                    <!-- Lime & Emerald Green Body & Wing -->
+                    <rect x="10" y="15" width="1" height="1" fill="#365314" />
+                    <rect x="25" y="14" width="1" height="2" fill="#365314" />
+                    <rect x="26" y="16" width="1" height="2" fill="#365314" />
+                    <rect x="27" y="18" width="1" height="5" fill="#365314" />
+                    <rect x="26" y="23" width="1" height="2" fill="#365314" />
+                    <rect x="25" y="25" width="1" height="1" fill="#365314" />
+                    <rect x="24" y="26" width="1" height="1" fill="#365314" />
+
+                    <!-- Right Back Green Shading -->
+                    <rect x="25" y="16" width="1" height="7" fill="#65a30d" />
+                    <rect x="26" y="18" width="1" height="5" fill="#4d7c0f" />
+                    <rect x="24" y="23" width="2" height="2" fill="#84cc16" />
+                    <rect x="14" y="24" width="10" height="2" fill="#a3e635" />
+                    <rect x="15" y="26" width="9" height="1" fill="#84cc16" />
+
+                    <!-- Left Wing & Teal Tail Feathers -->
+                    <rect x="9" y="16" width="1" height="3" fill="#365314" />
+                    <rect x="8" y="19" width="1" height="3" fill="#365314" />
+                    <rect x="7" y="22" width="1" height="2" fill="#365314" />
+                    <rect x="6" y="24" width="1" height="1" fill="#365314" />
+                    <rect x="5" y="25" width="1" height="1" fill="#365314" />
+                    <rect x="3" y="26" width="2" height="1" fill="#365314" />
+
+                    <!-- Wing Fill -->
+                    <rect x="10" y="16" width="2" height="2" fill="#84cc16" />
+                    <rect x="10" y="18" width="4" height="4" fill="#65a30d" />
+                    <rect x="9" y="19" width="1" height="3" fill="#84cc16" />
+                    <rect x="8" y="22" width="6" height="2" fill="#4d7c0f" />
+                    <rect x="14" y="21" width="1" height="3" fill="#0f766e" />
+
+                    <!-- Teal / Cyan Tail Base -->
+                    <rect x="7" y="24" width="7" height="1" fill="#2dd4bf" />
+                    <rect x="6" y="25" width="8" height="1" fill="#0d9488" />
+                    <rect x="5" y="26" width="9" height="1" fill="#115e59" />
+
+                    <!-- Bottom Feet & Ground Shadow Line -->
+                    <rect x="3" y="27" width="12" height="1" fill="#365314" />
+                    <rect x="15" y="27" width="9" height="1" fill="#365314" />
+                    <rect x="11" y="28" width="1" height="1" fill="#365314" />
+                    <rect x="13" y="28" width="1" height="1" fill="#365314" />
+                    <rect x="22" y="28" width="1" height="1" fill="#365314" />
+                    <rect x="24" y="28" width="1" height="1" fill="#365314" />
+                    <rect x="25" y="29" width="1" height="1" fill="#365314" />
+                  </svg>
+                </div>
+
+                <div>
+                  <span class="font-pixel text-[9px] text-amber-400">CLASS: FULL-STACK &amp; GAME DEV</span>
+                  <h3 class="font-pixel text-xs sm:text-sm text-white mt-1 leading-snug">Samuel Latuihamallo</h3>
+                  <p class="font-mono text-xs text-slate-400 mt-1">NIM: 243036002 • UPITRA</p>
+                </div>
+              </div>
+
+              <!-- Key Attributes -->
+              <div class="mt-5 space-y-2.5 font-mono text-xs">
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-800/80">
+                  <span class="text-slate-400">GUILD</span>
+                  <span class="text-slate-100 text-right">Univ. Pignatelli Triputra</span>
+                </div>
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-800/80">
+                  <span class="text-slate-400">ROLE</span>
+                  <span class="text-slate-100 text-right">Div. Penjaminan Mutu — FAM</span>
+                </div>
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-800/80">
+                  <span class="text-slate-400">BASE</span>
+                  <span class="text-slate-100 text-right">Surakarta, Jawa Tengah</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stat Bars -->
+            <div class="mt-6 pt-5 border-t-2 border-slate-800 space-y-3.5">
+              <div>
+                <div class="flex justify-between font-pixel text-[9px] text-amber-300 mb-1.5">
+                  <span>WEB ARCHITECTURE (NEXT / LARAVEL)</span>
+                  <span>92%</span>
+                </div>
+                <div class="h-3 bg-midnight border border-slate-700 rounded-sm p-0.5">
+                  <div class="h-full bg-amber-400 w-[92%]"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between font-pixel text-[9px] text-orange-300 mb-1.5">
+                  <span>GAME MECHANICS &amp; VOXEL 3D</span>
+                  <span>88%</span>
+                </div>
+                <div class="h-3 bg-midnight border border-slate-700 rounded-sm p-0.5">
+                  <div class="h-full bg-orange-500 w-[88%]"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between font-pixel text-[9px] text-emerald-300 mb-1.5">
+                  <span>MOBILE &amp; QA DOCUMENTATION</span>
+                  <span>85%</span>
+                </div>
+                <div class="h-3 bg-midnight border border-slate-700 rounded-sm p-0.5">
+                  <div class="h-full bg-emerald-400 w-[85%]"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Story & Lore Card -->
+          <div class="lg:col-span-7 pixel-box rounded-2xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-800 pb-4">
+                <span class="font-pixel text-xs text-amber-400">ADVENTURER LORE</span>
+                <span class="font-vt text-lg text-emerald-400">STATUS: READY FOR INTERNSHIP</span>
+              </div>
+
+              <div class="mt-5 space-y-4 text-slate-300 text-sm sm:text-base leading-relaxed prose-justify">
+                <p>
+                  Halo! Saya <strong class="text-white">Samuel Latuihamallo</strong>, mahasiswa <strong class="text-amber-300">S1 Rekayasa Perangkat Lunak</strong> di <strong class="text-white">Universitas Pignatelli Triputra (UPITRA) Surakarta</strong> dengan NIM <span class="font-mono text-amber-300">243036002</span>.
+                </p>
+                <p>
+                  Di dunia pengembangan web, saya fokus merancang sistem yang rapi, cepat, dan terstruktur dari database hingga antarmuka—mulai dari portal organisasi kampus <a href="https://fam-steel.vercel.app" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">fam-steel.vercel.app</a> hingga sistem manajemen apotek &amp; kasir POS berbasis <strong class="text-white">Next.js</strong> dan <strong class="text-white">Laravel 12</strong>.
+                </p>
+                <p>
+                  Saat berada di tepi danau kreatif pengembangan game, saya membangun mekanik strategi Tower Defense di <strong class="text-white">Unity (C#)</strong> dan <strong class="text-white">Roblox Studio (Lua)</strong>, lengkap dengan pemodelan karakter voxel 3D (.bbmodel) di <strong class="text-white">Blockbench</strong> serta otomasi aset prosedural menggunakan <strong class="text-white">Python</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div class="pt-5 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div class="bg-midnight/90 border border-slate-800 rounded-xl p-4 text-center">
+                <div class="font-pixel text-base sm:text-lg text-amber-400">6+</div>
+                <div class="font-vt text-lg text-slate-400 mt-0.5">Featured Quests</div>
+              </div>
+              <div class="bg-midnight/90 border border-slate-800 rounded-xl p-4 text-center">
+                <div class="font-pixel text-base sm:text-lg text-orange-400">2</div>
+                <div class="font-vt text-lg text-slate-400 mt-0.5">Game Engines</div>
+              </div>
+              <div class="bg-midnight/90 border border-slate-800 rounded-xl p-4 text-center col-span-2 sm:col-span-1">
+                <div class="font-pixel text-base sm:text-lg text-emerald-400">FAM</div>
+                <div class="font-vt text-lg text-slate-400 mt-0.5">Penjaminan Mutu</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 02: INTERACTIVE TECH INVENTORY -->
+    <section id="skills" class="py-24 sm:py-32 px-5 sm:px-8 relative z-10">
+      <div class="max-w-6xl mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-12">
+          <div class="flex items-center gap-3">
+            <h2 class="font-pixel text-lg sm:text-2xl text-white tracking-wide">TECH INVENTORY</h2>
+          </div>
+
+          <!-- Interactive Category Tabs with Custom Pixel SVGs -->
+          <div class="flex flex-wrap gap-2" id="inventoryTabs">
+            <button type="button" data-inv="web"
+              class="inv-tab rounded-lg px-3.5 py-2 font-pixel text-[9px] sm:text-[10px] bg-amber-400 text-midnight border-2 border-amber-300 inline-flex items-center gap-2">
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0" shape-rendering="crispEdges">
+                <rect x="5" y="2" width="6" height="1" fill="currentColor"/>
+                <rect x="3" y="3" width="10" height="2" fill="currentColor"/>
+                <rect x="2" y="5" width="12" height="6" fill="currentColor"/>
+                <rect x="3" y="11" width="10" height="2" fill="currentColor"/>
+                <rect x="5" y="13" width="6" height="1" fill="currentColor"/>
+                <rect x="4" y="5" width="2" height="6" fill="#38bdf8"/>
+                <rect x="8" y="4" width="3" height="4" fill="#38bdf8"/>
+                <rect x="9" y="9" width="2" height="3" fill="#38bdf8"/>
+              </svg>
+              <span>FULL-STACK WEB</span>
+            </button>
+            <button type="button" data-inv="game"
+              class="inv-tab rounded-lg px-3.5 py-2 font-pixel text-[9px] sm:text-[10px] bg-nightCard text-slate-300 border-2 border-slate-700 hover:border-amber-400 inline-flex items-center gap-2">
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0" shape-rendering="crispEdges">
+                <rect x="3" y="4" width="10" height="7" fill="#64748b"/>
+                <rect x="2" y="6" width="12" height="5" fill="#94a3b8"/>
+                <rect x="2" y="10" width="3" height="3" fill="#64748b"/>
+                <rect x="11" y="10" width="3" height="3" fill="#64748b"/>
+                <rect x="4" y="7" width="3" height="1" fill="#0f172a"/>
+                <rect x="5" y="6" width="1" height="3" fill="#0f172a"/>
+                <rect x="10" y="7" width="1" height="1" fill="#f97316"/>
+                <rect x="11" y="8" width="1" height="1" fill="#facc15"/>
+              </svg>
+              <span>GAME DEV &amp; 3D ART</span>
+            </button>
+            <button type="button" data-inv="mobile"
+              class="inv-tab rounded-lg px-3.5 py-2 font-pixel text-[9px] sm:text-[10px] bg-nightCard text-slate-300 border-2 border-slate-700 hover:border-amber-400 inline-flex items-center gap-2">
+              <svg viewBox="0 0 16 16" class="w-4 h-4 shrink-0" shape-rendering="crispEdges">
+                <rect x="4" y="1" width="8" height="14" fill="#475569"/>
+                <rect x="5" y="3" width="6" height="9" fill="#38bdf8"/>
+                <rect x="7" y="13" width="2" height="1" fill="#cbd5e1"/>
+              </svg>
+              <span>MOBILE &amp; TOOLS</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inventory Grid & Item Inspector -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+          <div id="inventoryGrid" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Selected Item Inspector Panel -->
+          <div class="lg:col-span-4 pixel-box rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
+            <div>
+              <span class="font-pixel text-[9px] text-amber-400 inline-flex items-center gap-1.5">
+                <svg viewBox="0 0 16 16" class="w-3.5 h-3.5 shrink-0" shape-rendering="crispEdges">
+                  <rect x="4" y="2" width="5" height="1" fill="#fbbf24"/>
+                  <rect x="3" y="3" width="1" height="5" fill="#fbbf24"/>
+                  <rect x="9" y="3" width="1" height="5" fill="#fbbf24"/>
+                  <rect x="4" y="8" width="5" height="1" fill="#fbbf24"/>
+                  <rect x="4" y="3" width="5" height="5" fill="rgba(56,189,248,0.25)"/>
+                  <rect x="9" y="9" width="2" height="2" fill="#d97706"/>
+                  <rect x="11" y="11" width="2" height="2" fill="#b45309"/>
+                  <rect x="13" y="13" width="1" height="1" fill="#78350f"/>
+                </svg>
+                <span>ITEM INSPECTOR</span>
+              </span>
+              <div class="mt-4 flex items-center gap-3.5">
+                <div id="inspectorIcon" class="w-12 h-12 bg-midnight border-2 border-amber-400 rounded-lg flex items-center justify-center shrink-0">
+                  <!-- Populated by JS with crisp pixel SVG -->
+                </div>
+                <div>
+                  <h3 id="inspectorName" class="font-pixel text-xs sm:text-sm text-white leading-snug">Next.js</h3>
+                  <p id="inspectorTier" class="font-vt text-lg text-amber-300">Core Framework</p>
+                </div>
+              </div>
+              <p id="inspectorDesc" class="mt-4 text-sm text-slate-300 leading-relaxed prose-justify">
+                Pengembangan aplikasi web modern berbasis React dengan SSR, App Router, dan optimasi performa tinggi.
+              </p>
+            </div>
+            <div class="mt-6 pt-3.5 border-t border-slate-800 font-vt text-lg text-slate-400">
+              &gt; Klik slot item di samping untuk memeriksa detail keahlian.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: FEATURED QUESTS (PROJECTS) -->
+    <section id="projects" class="py-24 sm:py-32 px-5 sm:px-8 relative z-10">
+      <div class="max-w-6xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 mb-12">
+          <div class="flex items-center gap-3">
+            <h2 class="font-pixel text-lg sm:text-2xl text-white tracking-wide">FEATURED QUESTS</h2>
+          </div>
+
+          <!-- Filter Buttons -->
+          <div class="flex flex-wrap gap-2.5" id="projectFilters">
+            <button type="button" data-filter="all"
+              class="filter-btn rounded-lg px-3.5 py-2 font-pixel text-[9px] sm:text-[10px] bg-amber-400 text-midnight border-2 border-amber-300">
+              ALL QUESTS
+            </button>
+            <button type="button" data-filter="web"
+              class="filter-btn rounded-lg px-3.5 py-2 font-pixel text-[9px] sm:text-[10px] bg-nightCard text-slate-300 border-2 border-slate-700 hover:border-amber-400">
+              WEB DEV
+            </button>
+            <button type="button" data-filter="game"
+              class="filter-btn rounded-lg px-3.5 py-2 font-pixel text-[9px] sm:text-[10px] bg-nightCard text-slate-300 border-2 border-slate-700 hover:border-amber-400">
+              GAME &amp; 3D
+            </button>
+            <button type="button" data-filter="mobile"
+              class="filter-btn rounded-lg px-3.5 py-2 font-pixel text-[9px] sm:text-[10px] bg-nightCard text-slate-300 border-2 border-slate-700 hover:border-amber-400">
+              MOBILE &amp; RISET
+            </button>
+          </div>
+        </div>
+
+        <!-- Quests Cards Grid -->
+        <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: MILESTONES & ACADEMIC LOGBOOK -->
+    <section id="milestones" class="py-24 sm:py-32 px-5 sm:px-8 relative z-10">
+      <div class="max-w-4xl mx-auto">
+        <div class="flex items-center gap-4 mb-12">
+          <h2 class="font-pixel text-lg sm:text-2xl text-white tracking-wide">QUEST LOGBOOK</h2>
+          <div class="h-0.5 flex-1 bg-slate-800/80"></div>
+        </div>
+
+        <div class="space-y-7">
+          <div class="pixel-box rounded-2xl p-7 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 font-pixel text-[9px] text-amber-300">
+                ORGANISASI KAMPUS
+              </span>
+              <span class="font-vt text-lg text-slate-400">UPITRA Surakarta</span>
+            </div>
+            <h3 class="font-pixel text-xs sm:text-sm text-white leading-relaxed mt-2">
+              Divisi Penjaminan Mutu — Forum Akademik Mahasiswa (FAM)
+            </h3>
+            <p class="mt-3 text-sm text-slate-300 leading-relaxed prose-justify">
+              Berperan aktif menjaga standar mutu program akademik mahasiswa serta mengembangkan dan mengelola portal digital resmi FAM UPITRA di <a href="https://fam-steel.vercel.app" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline">fam-steel.vercel.app</a>.
+            </p>
+          </div>
+
+          <div class="pixel-box rounded-2xl p-7 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-lg bg-orange-500/20 border border-orange-400/50 font-pixel text-[9px] text-orange-300">
+                RISET AKADEMIK
+              </span>
+              <span class="font-vt text-lg text-slate-400">Rekayasa Perangkat Lunak</span>
+            </div>
+            <h3 class="font-pixel text-xs sm:text-sm text-white leading-relaxed mt-2">
+              Studi Komparatif Efisiensi CI-Bootstrap vs. Metodologi Scrum
+            </h3>
+            <p class="mt-3 text-sm text-slate-300 leading-relaxed prose-justify">
+              Menyusun karya ilmiah bersama <strong class="text-white">Candra Sutomo</strong> yang menganalisis efisiensi kecepatan dan struktur pengembangan perangkat lunak antara framework CodeIgniter-Bootstrap dan metodologi Scrum.
+            </p>
+          </div>
+
+          <div class="pixel-box rounded-2xl p-7 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 font-pixel text-[9px] text-emerald-300">
+                SERTIFIKASI
+              </span>
+              <span class="font-vt text-lg text-slate-400">Google Skillshop</span>
+            </div>
+            <h3 class="font-pixel text-xs sm:text-sm text-white leading-relaxed mt-2">
+              Google Ads &amp; Google Analytics Certified
+            </h3>
+            <p class="mt-3 text-sm text-slate-300 leading-relaxed prose-justify">
+              Tersertifikasi resmi dalam analisis lalu lintas pengguna web, pengukuran performa digital, dan optimasi kampanye berbasis data.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 05: CAMPFIRE CONTACT & FOOTER (LAKEBED DEPTH) -->
+    <footer id="contact" class="pt-24 sm:pt-32 pb-24 px-5 sm:px-8 relative z-10">
+      <div class="max-w-6xl mx-auto">
+        <div class="pixel-box rounded-2xl p-7 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+          <div class="max-w-xl">
+            <span class="font-pixel text-[10px] text-amber-400">SAVE POINT &amp; CONTACT</span>
+            <h2 class="font-pixel text-lg sm:text-2xl text-white mt-2 leading-snug">REST BY THE CAMPFIRE</h2>
+            <p class="mt-3.5 text-sm sm:text-base text-slate-300 leading-relaxed prose-justify">
+              Tertarik berdiskusi tentang proyek web full-stack, pengembangan game Tower Defense, atau kolaborasi riset? Silakan kirim pesan atau kunjungi repositori GitHub saya.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3.5 shrink-0">
+            <a href="https://github.com/samuellatuihamallo" target="_blank" rel="noopener noreferrer"
+              class="pixel-btn-secondary px-4 py-3 bg-midnight hover:bg-slate-900 font-mono text-xs text-slate-200">
+              GITHUB
+            </a>
+            <a href="mailto:samuellatuihamallo@gmail.com"
+              class="pixel-btn-secondary px-4 py-3 bg-midnight hover:bg-slate-900 font-mono text-xs text-slate-200">
+              EMAIL
+            </a>
+            <button id="openContactModalBtn" type="button"
+              class="pixel-btn px-5 py-3 bg-amber-400 hover:bg-amber-300 text-midnight font-pixel text-[10px] sm:text-xs">
+              KIRIM PESAN
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-10 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs text-slate-400">
+          <span>© 2026 Samuel Latuihamallo • S1 RPL UPITRA (NIM: 243036002)</span>
+          <span>SURAKARTA, ID - MYPORTFOLIO</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- QUEST DETAIL MODAL -->
+  <div id="projectModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-midnight/85 backdrop-blur-sm p-4">
+    <div class="pixel-box max-w-xl w-full p-6 sm:p-7 relative">
+      <button id="closeProjectModalBtn" type="button"
+        class="absolute top-4 right-4 px-2.5 py-1 bg-midnight border border-slate-700 hover:border-amber-400 font-pixel text-[9px] text-slate-300">
+        [ESC] X
+      </button>
+      <span id="modalCategory" class="font-pixel text-[9px] text-amber-400">QUEST CATEGORY</span>
+      <h3 id="modalTitle" class="font-pixel text-sm sm:text-base text-white mt-2 leading-relaxed pr-12">Judul Quest</h3>
+      <p id="modalSubtitle" class="font-vt text-xl text-amber-200/90 mt-1">Tech Stack</p>
+      <div class="mt-4 pt-4 border-t-2 border-slate-800 text-sm text-slate-300 leading-relaxed space-y-2.5" id="modalDescription"></div>
+      <div class="mt-5 flex flex-wrap gap-2" id="modalTags"></div>
+    </div>
+  </div>
+
+  <!-- CONTACT MODAL -->
+  <div id="contactModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-midnight/85 backdrop-blur-sm p-4">
+    <div class="pixel-box max-w-md w-full p-6 sm:p-7 relative">
+      <button id="closeContactModalBtn" type="button"
+        class="absolute top-4 right-4 px-2.5 py-1 bg-midnight border border-slate-700 hover:border-amber-400 font-pixel text-[9px] text-slate-300">
+        X
+      </button>
+      <h3 class="font-pixel text-sm text-amber-400">🕊️ SEND RAVEN / MESSAGE</h3>
+      <p class="font-vt text-lg text-slate-300 mt-1">Kirim pesan langsung kepada Samuel Latuihamallo.</p>
+
+      <form id="contactForm" class="mt-4 space-y-4">
+        <div>
+          <label for="contactName" class="block font-pixel text-[9px] text-slate-300 mb-1.5">NAMA</label>
+          <input type="text" id="contactName" required placeholder="Masukkan nama Anda"
+            class="w-full px-3.5 py-2.5 bg-midnight border-2 border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white" />
+        </div>
+        <div>
+          <label for="contactEmail" class="block font-pixel text-[9px] text-slate-300 mb-1.5">EMAIL</label>
+          <input type="email" id="contactEmail" required placeholder="nama@email.com"
+            class="w-full px-3.5 py-2.5 bg-midnight border-2 border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white" />
+        </div>
+        <div>
+          <label for="contactMsg" class="block font-pixel text-[9px] text-slate-300 mb-1.5">PESAN</label>
+          <textarea id="contactMsg" rows="3" required placeholder="Tulis pesan kolaborasi Anda..."
+            class="w-full px-3.5 py-2.5 bg-midnight border-2 border-slate-700 focus:border-amber-400 focus:outline-none text-sm text-white"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="submit"
+            class="pixel-btn px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-midnight font-pixel text-[10px]">
+            KIRIM
+          </button>
+          <button type="button" id="copyGithubBtn" class="font-mono text-xs text-slate-400 hover:text-amber-400">
+            📋 SALIN GITHUB URL
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PIXEL TOAST NOTIFICATION -->
+  <div id="toast"
+    class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none max-w-sm pixel-box px-4 py-3">
+    <p id="toastTitle" class="font-pixel text-[9px] text-amber-400">SYSTEM LOG</p>
+    <p id="toastBody" class="font-vt text-lg text-slate-200 mt-0.5">Pesan notifikasi.</p>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TECH INVENTORY DATA & CUSTOM 16x16 PIXEL SVG ICONS
+    // =========================================================================
+    const inventoryData = {
+      web: [
+        {
+          name: 'Next.js',
+          tier: 'Core Framework',
+          desc: 'Pengembangan aplikasi web modern berbasis React dengan SSR, App Router, dan optimasi performa tinggi.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="2" y="2" width="12" height="12" fill="#0f172a"/><rect x="4" y="4" width="2" height="8" fill="#ffffff"/><rect x="6" y="6" width="2" height="2" fill="#ffffff"/><rect x="8" y="8" width="2" height="2" fill="#ffffff"/><rect x="10" y="4" width="2" height="8" fill="#ffffff"/></svg>`
+        },
+        {
+          name: 'TypeScript',
+          tier: 'Type-Safe Language',
+          desc: 'Menulis kode frontend dan backend yang terstruktur, minim bug, dan mudah dipelihara pada skala besar.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="2" y="2" width="12" height="12" fill="#2563eb"/><rect x="3" y="6" width="5" height="1" fill="#ffffff"/><rect x="5" y="7" width="1" height="5" fill="#ffffff"/><rect x="9" y="6" width="4" height="1" fill="#ffffff"/><rect x="9" y="7" width="1" height="2" fill="#ffffff"/><rect x="9" y="9" width="4" height="1" fill="#ffffff"/><rect x="12" y="10" width="1" height="2" fill="#ffffff"/><rect x="9" y="11" width="4" height="1" fill="#ffffff"/></svg>`
+        },
+        {
+          name: 'Laravel 12',
+          tier: 'Backend Ecosystem',
+          desc: 'Arsitektur REST API, sistem autentikasi, Eloquent ORM, dan logika bisnis aplikasi web skala produksi.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="3" y="3" width="2" height="7" fill="#ef4444"/><rect x="5" y="8" width="4" height="2" fill="#ef4444"/><rect x="8" y="5" width="2" height="7" fill="#f87171"/><rect x="10" y="5" width="3" height="2" fill="#f87171"/><rect x="11" y="7" width="2" height="3" fill="#dc2626"/><rect x="6" y="10" width="5" height="2" fill="#dc2626"/></svg>`
+        },
+        {
+          name: 'PostgreSQL',
+          tier: 'Relational Database',
+          desc: 'Perancangan skema database relasional, indexing, serta optimasi query untuk integritas data tinggi.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="4" y="3" width="8" height="7" fill="#38bdf8"/><rect x="3" y="5" width="2" height="4" fill="#0284c7"/><rect x="11" y="5" width="2" height="4" fill="#0284c7"/><rect x="6" y="6" width="1" height="1" fill="#0f172a"/><rect x="9" y="6" width="1" height="1" fill="#0f172a"/><rect x="7" y="9" width="2" height="4" fill="#38bdf8"/><rect x="5" y="12" width="2" height="1" fill="#e0f2fe"/><rect x="9" y="12" width="2" height="1" fill="#e0f2fe"/></svg>`
+        },
+        {
+          name: 'Prisma ORM',
+          tier: 'Database Toolkit',
+          desc: 'Migrasi skema database yang aman dan query builder type-safe untuk aplikasi Next.js & Node.js.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="7" y="2" width="2" height="2" fill="#2dd4bf"/><rect x="6" y="4" width="4" height="3" fill="#14b8a6"/><rect x="4" y="7" width="8" height="3" fill="#0d9488"/><rect x="3" y="10" width="10" height="2" fill="#0f766e"/><rect x="5" y="12" width="6" height="1" fill="#5eead4"/></svg>`
+        },
+        {
+          name: 'Tailwind CSS',
+          tier: 'Styling System',
+          desc: 'Perancangan antarmuka responsif dan adaptif dengan utilitas CSS modern yang cepat dan konsisten.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="4" y="4" width="4" height="2" fill="#38bdf8"/><rect x="8" y="6" width="4" height="2" fill="#38bdf8"/><rect x="3" y="9" width="4" height="2" fill="#0ea5e9"/><rect x="7" y="11" width="4" height="2" fill="#0ea5e9"/></svg>`
+        },
+        {
+          name: 'CodeIgniter 4',
+          tier: 'Lightweight PHP MVC',
+          desc: 'Pengembangan sistem informasi cepat berbasis pola MVC dengan integrasi Bootstrap yang efisien.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="7" y="2" width="2" height="3" fill="#f97316"/><rect x="5" y="5" width="6" height="4" fill="#ea580c"/><rect x="4" y="9" width="8" height="4" fill="#dc2626"/><rect x="7" y="9" width="2" height="3" fill="#fef08a"/></svg>`
+        },
+        {
+          name: 'PHP 8.5 & MySQL',
+          tier: 'Server & Storage',
+          desc: 'Pemrograman server-side modern dengan fitur PHP terbaru serta manajemen basis data MySQL.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="3" y="3" width="10" height="3" fill="#818cf8"/><rect x="3" y="7" width="10" height="3" fill="#6366f1"/><rect x="3" y="11" width="10" height="3" fill="#4f46e5"/><rect x="5" y="4" width="1" height="1" fill="#fef08a"/><rect x="5" y="8" width="1" height="1" fill="#fef08a"/><rect x="5" y="12" width="1" height="1" fill="#fef08a"/></svg>`
+        }
+      ],
+      game: [
+        {
+          name: 'Unity (C#)',
+          tier: 'Game Engine',
+          desc: 'Pengembangan mekanik game Tower Defense, sistem wave musuh, pathfinding, upgrade menara, dan UI.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="6" y="2" width="4" height="2" fill="#e2e8f0"/><rect x="3" y="4" width="10" height="8" fill="#94a3b8"/><rect x="5" y="6" width="6" height="4" fill="#0f172a"/><rect x="6" y="12" width="4" height="2" fill="#cbd5e1"/></svg>`
+        },
+        {
+          name: 'Roblox Studio (Lua)',
+          tier: 'Multiplayer Engine',
+          desc: 'Scripting server-client Lua untuk game strategi multiplayer, sistem placement unit, dan ekonomi in-game.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="4" y="2" width="9" height="9" fill="#f87171"/><rect x="3" y="5" width="9" height="9" fill="#ef4444"/><rect x="6" y="6" width="3" height="3" fill="#0f172a"/></svg>`
+        },
+        {
+          name: 'Blockbench',
+          tier: 'Voxel & Low-Poly 3D',
+          desc: 'Pemodelan karakter hewan, menara pertahanan, dan animasi keyframe format .bbmodel untuk game 3D.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="4" y="3" width="8" height="3" fill="#60a5fa"/><rect x="3" y="6" width="5" height="6" fill="#3b82f6"/><rect x="8" y="6" width="5" height="6" fill="#1d4ed8"/><rect x="4" y="12" width="8" height="2" fill="#1e40af"/></svg>`
+        },
+        {
+          name: 'Python Scripts',
+          tier: 'Procedural Pipeline',
+          desc: 'Otomasi generasi model 3D voxel, manipulasi tekstur UV, dan scripting pipeline aset game.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="4" y="2" width="6" height="5" fill="#38bdf8"/><rect x="5" y="3" width="1" height="1" fill="#ffffff"/><rect x="6" y="9" width="6" height="5" fill="#facc15"/><rect x="10" y="12" width="1" height="1" fill="#0f172a"/></svg>`
+        }
+      ],
+      mobile: [
+        {
+          name: 'Flutter & Dart',
+          tier: 'Cross-Platform Mobile',
+          desc: 'Membangun aplikasi mobile Android & iOS responsif dengan komponen UI kustom dan manajemen state bersih.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="8" y="2" width="4" height="2" fill="#38bdf8"/><rect x="6" y="4" width="4" height="2" fill="#38bdf8"/><rect x="4" y="6" width="4" height="2" fill="#38bdf8"/><rect x="6" y="8" width="6" height="2" fill="#0284c7"/><rect x="8" y="10" width="4" height="2" fill="#0369a1"/><rect x="10" y="12" width="2" height="2" fill="#38bdf8"/></svg>`
+        },
+        {
+          name: 'Firebase',
+          tier: 'Cloud Backend',
+          desc: 'Autentikasi pengguna real-time, Cloud Firestore, serta hosting dan notifikasi aplikasi mobile.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="4" y="3" width="2" height="9" fill="#f59e0b"/><rect x="10" y="4" width="2" height="8" fill="#f97316"/><rect x="6" y="6" width="4" height="6" fill="#facc15"/><rect x="4" y="12" width="8" height="2" fill="#ea580c"/></svg>`
+        },
+        {
+          name: 'Git & GitHub',
+          tier: 'Version Control',
+          desc: 'Kolaborasi tim berbasis branch, pull request, manajemen rilis, dan dokumentasi repositori terbuka.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="4" y="3" width="8" height="8" fill="#e2e8f0"/><rect x="5" y="6" width="2" height="2" fill="#0f172a"/><rect x="9" y="6" width="2" height="2" fill="#0f172a"/><rect x="6" y="11" width="4" height="3" fill="#cbd5e1"/></svg>`
+        },
+        {
+          name: 'XAMPP & Vercel',
+          tier: 'Local & Edge Deploy',
+          desc: 'Pengujian server lokal PHP/MySQL serta deployment otomatis aplikasi Next.js dengan edge caching.',
+          svg: `<svg viewBox="0 0 16 16" class="w-8 h-8" shape-rendering="crispEdges"><rect x="7" y="3" width="2" height="2" fill="#fbbf24"/><rect x="5" y="5" width="6" height="3" fill="#f59e0b"/><rect x="3" y="8" width="10" height="4" fill="#d97706"/></svg>`
+        }
+      ]
+    };
+
+    function renderInventory(category) {
+      const grid = document.getElementById('inventoryGrid');
+      const items = inventoryData[category] || inventoryData.web;
+      grid.innerHTML = '';
+
+      items.forEach((item, index) => {
+        const slot = document.createElement('button');
+        slot.type = 'button';
+        slot.className = `inv-slot p-4 bg-midnight border-2 ${index === 0 ? 'border-amber-400' : 'border-slate-700'} hover:border-amber-400 flex flex-col items-center justify-center gap-2.5 text-center transition-colors`;
+        slot.innerHTML = `
+          <div class="w-10 h-10 flex items-center justify-center">${item.svg}</div>
+          <span class="font-mono text-xs font-semibold text-slate-200 leading-tight">${item.name}</span>
+        `;
+        slot.addEventListener('click', () => {
+          document.querySelectorAll('.inv-slot').forEach((s) => {
+            s.classList.remove('border-amber-400');
+            s.classList.add('border-slate-700');
+          });
+          slot.classList.remove('border-slate-700');
+          slot.classList.add('border-amber-400');
+          updateInspector(item);
+        });
+        grid.appendChild(slot);
+      });
+
+      if (items.length > 0) {
+        updateInspector(items[0]);
+      }
+    }
+
+    function updateInspector(item) {
+      document.getElementById('inspectorIcon').innerHTML = item.svg;
+      document.getElementById('inspectorName').textContent = item.name;
+      document.getElementById('inspectorTier').textContent = item.tier;
+      document.getElementById('inspectorDesc').textContent = item.desc;
+    }
+
+    // =========================================================================
+    // 2. FEATURED QUESTS (PROJECTS) DATA & RENDERER
+    // =========================================================================
+    const projectsData = [
+      {
+        id: 'wild-guardians',
+        category: 'game',
+        badge: 'GAME & 3D VOXEL',
+        title: 'Wild Guardians TD',
+        subtitle: 'Unity C# • Blockbench (.bbmodel) • Python',
+        summary: 'Game strategi Tower Defense bertema penjaga satwa liar dengan karakter voxel 3D kustom, sistem gelombang musuh dinamis, dan jalur upgrade menara.',
+        details: [
+          'Merancang arsitektur wave spawner, pathfinding musuh, serta mekanik serangan unik untuk setiap unit penjaga.',
+          'Membuat aset model karakter 3D low-poly/voxel di Blockbench lengkap dengan rig animasi serta otomasi pipeline tekstur menggunakan Python.'
+        ],
+        tags: ['Unity', 'C#', 'Blockbench', 'Python', 'Game Design']
+      },
+      {
+        id: 'apotek-capstone',
+        category: 'web',
+        badge: 'FULL-STACK CAPSTONE',
+        title: 'Sistem Manajemen Apotek & POS',
+        subtitle: 'Next.js • Laravel 12 • PostgreSQL • Prisma',
+        summary: 'Aplikasi web full-stack untuk PT. Indah Berkat Usaha yang mengintegrasikan stok obat, peringatan kedaluwarsa, kasir POS, dan laporan keuangan.',
+        details: [
+          'Membangun dashboard admin dan transaksi kasir real-time dengan pelacakan batch nomor & tanggal kedaluwarsa obat.',
+          'Menggunakan PostgreSQL dan Prisma ORM untuk memastikan konsistensi transaksi stok dan laporan penjualan harian.'
+        ],
+        tags: ['Next.js', 'Laravel 12', 'PostgreSQL', 'Tailwind CSS']
+      },
+      {
+        id: 'portal-fam',
+        category: 'web',
+        badge: 'CAMPUS PORTAL',
+        title: 'Portal Resmi FAM UPITRA',
+        subtitle: 'Next.js • TypeScript • Vercel Edge',
+        summary: 'Platform informasi, publikasi kegiatan, dan dokumentasi penjaminan mutu Forum Akademik Mahasiswa Universitas Pignatelli Triputra.',
+        details: [
+          'Dikembangkan sebagai bagian dari peran aktif di Divisi Penjaminan Mutu FAM UPITRA.',
+          'Menyajikan akses cepat dokumen akademik, agenda mahasiswa, dan transparansi program kerja secara responsif.'
+        ],
+        tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Vercel']
+      },
+      {
+        id: 'roblox-td',
+        category: 'game',
+        badge: 'MULTIPLAYER LUA',
+        title: 'Roblox Tower Defense Prototypes',
+        subtitle: 'Roblox Studio • Lua • ModuleScripts',
+        summary: 'Prototipe game Tower Defense multiplayer dengan sistem penempatan unit berbasis grid, sinkronisasi server-client, dan sistem ekonomi.',
+        details: [
+          'Mengimplementasikan arsitektur client-server aman untuk mencegah exploit pada mata uang dan statistik unit.',
+          'Membangun antarmuka pemilihan deck menara serta sistem gelombang kooperatif antar pemain.'
+        ],
+        tags: ['Roblox Studio', 'Lua', 'Multiplayer', '3D Environment']
+      },
+      {
+        id: 'my-laundry',
+        category: 'mobile',
+        badge: 'MOBILE APPLICATION',
+        title: 'My Laundry App',
+        subtitle: 'Flutter • Dart • Firebase Firestore',
+        summary: 'Aplikasi mobile pemesanan dan pelacakan status laundry secara real-time untuk pelanggan dan pengelola gerai.',
+        details: [
+          'Fitur pemantauan progres cucian (Diterima, Dicuci, Disetrika, Siap Diambil) secara langsung melalui Firebase.',
+          'Antarmuka bersih dan mudah digunakan pada perangkat Android dengan perhitungan estimasi biaya otomatis.'
+        ],
+        tags: ['Flutter', 'Dart', 'Firebase', 'Mobile UI']
+      },
+      {
+        id: 'ci-scrum-research',
+        category: 'mobile',
+        badge: 'RISET & WEB',
+        title: 'Bank Sampah & Riset CI-Bootstrap',
+        subtitle: 'CodeIgniter 4 • PHP 8.5 • MySQL • Scrum',
+        summary: 'Sistem pencatatan tabungan sampah digital sekaligus studi komparatif efisiensi pengembangan CI-Bootstrap vs. metodologi Scrum.',
+        details: [
+          'Mengukur kecepatan pengembangan fitur, struktur kode MVC, dan efektivitas iterasi tim bersama Candra Sutomo.',
+          'Menghasilkan sistem web pengelolaan nasabah dan penimbangan sampah berbasis CodeIgniter 4 dan MySQL.'
+        ],
+        tags: ['CodeIgniter 4', 'PHP 8.5', 'MySQL', 'Scrum Research']
+      }
+    ];
+
+    function renderProjects(filter) {
+      const grid = document.getElementById('projectsGrid');
+      const filtered = filter === 'all'
+        ? projectsData
+        : projectsData.filter((p) => p.category === filter);
+
+      grid.innerHTML = '';
+      filtered.forEach((project) => {
+        const card = document.createElement('article');
+        card.className = 'pixel-box rounded-2xl p-6 sm:p-7 flex flex-col justify-between';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+              <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/50 font-pixel text-[8px] text-amber-300">
+                ${project.badge}
+              </span>
+            </div>
+            <h3 class="font-pixel text-xs sm:text-sm text-white leading-relaxed">${project.title}</h3>
+            <p class="font-mono text-[11px] text-amber-300/90 mt-1.5">${project.subtitle}</p>
+            <p class="mt-3.5 text-sm text-slate-300 leading-relaxed prose-justify">${project.summary}</p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${project.tags.slice(0, 3).map((t) => `<span class="px-2 py-0.5 rounded-md bg-midnight border border-slate-700 font-mono text-[10px] text-slate-300">${t}</span>`).join('')}
+            </div>
+            <button type="button" data-quest-id="${project.id}"
+              class="open-quest-btn shrink-0 font-pixel text-[9px] text-amber-400 hover:text-amber-300">
+              DETAIL &gt;
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.querySelectorAll('.open-quest-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const quest = projectsData.find((p) => p.id === btn.dataset.questId);
+          if (quest) openProjectModal(quest);
+        });
+      });
+    }
+
+    function openProjectModal(project) {
+      document.getElementById('modalCategory').textContent = project.badge;
+      document.getElementById('modalTitle').textContent = project.title;
+      document.getElementById('modalSubtitle').textContent = project.subtitle;
+      document.getElementById('modalDescription').innerHTML = `
+        <p class="prose-justify">${project.summary}</p>
+        <ul class="list-disc pl-5 space-y-2 text-slate-300 prose-justify">
+          ${project.details.map((d) => `<li>${d}</li>`).join('')}
+        </ul>
+      `;
+      document.getElementById('modalTags').innerHTML = project.tags
+        .map((t) => `<span class="px-2.5 py-1 rounded-lg bg-midnight border border-amber-400/50 font-mono text-xs text-amber-300">${t}</span>`)
+        .join('');
+
+      const modal = document.getElementById('projectModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProjectModal() {
+      const modal = document.getElementById('projectModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 3. SMOOTH RADIAL FLASHLIGHT & LIGHT/DARK THEME CONTROLLER
+    // =========================================================================
+    let isLightMode = false;
+
+    const flashlightState = {
+      mode: 'ON', // 'ON' | 'HIGH' | 'OFF'
+      targetX: window.innerWidth * 0.65,
+      targetY: window.innerHeight * 0.42,
+      currentX: window.innerWidth * 0.65,
+      currentY: window.innerHeight * 0.42
+    };
+
+    function applyFlashlightVariables() {
+      const root = document.documentElement;
+      if (flashlightState.mode === 'OFF') {
+        root.style.setProperty('--flashlight-opacity', '0');
+        return;
+      }
+
+      root.style.setProperty('--flashlight-opacity', '1');
+      if (isLightMode) {
+        // Subtle warm sunlight beam during daytime mode
+        if (flashlightState.mode === 'HIGH') {
+          root.style.setProperty('--beam-radius', '460px');
+          root.style.setProperty('--beam-core-alpha', '0.16');
+          root.style.setProperty('--beam-mid-alpha', '0.06');
+          root.style.setProperty('--ambient-darkness', '0.04');
+        } else {
+          root.style.setProperty('--beam-radius', '360px');
+          root.style.setProperty('--beam-core-alpha', '0.10');
+          root.style.setProperty('--beam-mid-alpha', '0.03');
+          root.style.setProperty('--ambient-darkness', '0.02');
+        }
+      } else {
+        // Atmospheric night lantern beam during dark mode
+        if (flashlightState.mode === 'HIGH') {
+          root.style.setProperty('--beam-radius', '480px');
+          root.style.setProperty('--beam-core-alpha', '0.20');
+          root.style.setProperty('--beam-mid-alpha', '0.09');
+          root.style.setProperty('--ambient-darkness', '0.46');
+        } else {
+          root.style.setProperty('--beam-radius', '360px');
+          root.style.setProperty('--beam-core-alpha', '0.14');
+          root.style.setProperty('--beam-mid-alpha', '0.06');
+          root.style.setProperty('--ambient-darkness', '0.34');
+        }
+      }
+    }
+
+    function toggleThemeMode() {
+      isLightMode = !isLightMode;
+      const body = document.body;
+      const themeBtn = document.getElementById('themeToggleBtn');
+
+      if (isLightMode) {
+        body.classList.add('light-theme');
+        themeBtn.textContent = 'MODE: TERANG';
+        showToast('MODE TERANG', 'Matahari terbit di sisi kanan langit danau.');
+      } else {
+        body.classList.remove('light-theme');
+        themeBtn.textContent = 'MODE: GELAP';
+        showToast('MODE GELAP', 'Bulan & bintang malam muncul di sisi kanan langit.');
+      }
+      applyFlashlightVariables();
+    }
+
+    function updateCursorTarget(x, y) {
+      flashlightState.targetX = x;
+      flashlightState.targetY = y;
+    }
+
+    window.addEventListener('mousemove', (e) => updateCursorTarget(e.clientX, e.clientY), { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 0) updateCursorTarget(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 0) updateCursorTarget(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    function cycleFlashlightMode() {
+      const btn = document.getElementById('flashlightToggleBtn');
+
+      if (flashlightState.mode === 'ON') {
+        flashlightState.mode = 'HIGH';
+        btn.textContent = 'SENTER: HIGH';
+        btn.classList.remove('text-slate-400');
+        btn.classList.add('text-amber-300');
+        showToast('SENTER: HIGH', 'Sorotan senter diperluas dan diperjelas.');
+      } else if (flashlightState.mode === 'HIGH') {
+        flashlightState.mode = 'OFF';
+        btn.textContent = 'SENTER: OFF';
+        btn.classList.remove('text-amber-300');
+        btn.classList.add('text-slate-400');
+        showToast('SENTER: OFF', 'Cahaya senter dimatikan.');
+      } else {
+        flashlightState.mode = 'ON';
+        btn.textContent = 'SENTER: ON';
+        btn.classList.remove('text-slate-400');
+        btn.classList.add('text-amber-300');
+        showToast('SENTER: ON', 'Sorotan senter aktif.');
+      }
+      applyFlashlightVariables();
+    }
+
+    // =========================================================================
+    // 4. PIXEL ART LAKESIDE CAMPING CANVAS (DAY SUN & NIGHT MOON ON RIGHT)
+    // =========================================================================
+    const canvas = document.getElementById('lakesideCanvas');
+    const ctx = canvas.getContext('2d');
+    const scrollLineCanvas = document.getElementById('scrollFishingOverlay');
+    const scrollLineCtx = scrollLineCanvas.getContext('2d');
+    const underwaterCanvas = document.getElementById('underwaterBgCanvas');
+    const underwaterCtx = underwaterCanvas.getContext('2d');
+
+    let VW = 320;
+    let VH = 180;
+    let UW_W = 320;
+    let UW_H = 1200;
+    let stars = [];
+    let clouds = [];
+    let embers = [];
+    let ripples = [];
+    let fireflies = [];
+    let fishSilhouettes = [];
+    let pineTrees = [];
+    let owlEyes = [];
+    let deepBubbles = [];
+    let deepFish = [];
+    let seaweeds = [];
+    let krakenTentacles = [];
+    let breezeStreaks = [];
+
+    function drawPixelRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function drawUnderwaterRect(x, y, w, h, color) {
+      underwaterCtx.fillStyle = color;
+      underwaterCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function createEmber() {
+      const fireX = Math.round(VW * 0.82);
+      const fireY = Math.round(VH * 0.54) + 11;
+      return {
+        x: fireX + (Math.random() - 0.5) * 8,
+        y: fireY - 2,
+        vx: (Math.random() - 0.5) * 0.16,
+        vy: -0.22 - Math.random() * 0.28,
+        life: 0,
+        maxLife: 45 + Math.floor(Math.random() * 45),
+        color: Math.random() > 0.45 ? '#facc15' : '#fb923c'
+      };
+    }
+
+    function initPixelWorld() {
+      const aspect = window.innerWidth / Math.max(window.innerHeight, 500);
+      VH = 180;
+      VW = Math.max(240, Math.min(420, Math.round(VH * aspect)));
+      canvas.width = VW;
+      canvas.height = VH;
+
+      // Sync overlay canvas to crisp viewport pixels
+      scrollLineCanvas.width = window.innerWidth;
+      scrollLineCanvas.height = window.innerHeight;
+
+      // Initialize Deep Lake Underwater Background Canvas (from below hero down to footer)
+      const uwWrapper = document.getElementById('underwaterDepthWrapper');
+      if (uwWrapper) {
+        const uwRect = uwWrapper.getBoundingClientRect();
+        const pxScale = Math.max(3, Math.round(window.innerWidth / VW));
+        UW_W = Math.max(240, Math.round(uwRect.width / pxScale));
+        UW_H = Math.max(600, Math.round(uwWrapper.scrollHeight / pxScale));
+        underwaterCanvas.width = UW_W;
+        underwaterCanvas.height = UW_H;
+
+        deepBubbles = [];
+        const bubbleCount = Math.floor(UW_H * 0.08);
+        for (let i = 0; i < bubbleCount; i++) {
+          deepBubbles.push({
+            x: Math.floor(Math.random() * UW_W),
+            y: Math.floor(Math.random() * UW_H),
+            speed: 0.14 + Math.random() * 0.25,
+            size: Math.random() > 0.78 ? 2 : 1,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        deepFish = [];
+        const fishPaletteDark = ['#1e3a8a', '#0369a1', '#0f766e', '#38bdf8', '#1d4ed8'];
+        const fishPaletteLight = ['#0369a1', '#0284c7', '#0d9488', '#1d4ed8', '#075985'];
+        const fishCount = Math.max(14, Math.floor(UW_H / 85));
+        for (let i = 0; i < fishCount; i++) {
+          const depthRatio = (i + 0.5) / fishCount;
+          deepFish.push({
+            x: Math.floor(Math.random() * UW_W),
+            y: Math.floor(24 + depthRatio * (UW_H - 70)),
+            speed: (Math.random() > 0.5 ? 1 : -1) * (0.08 + Math.random() * 0.16),
+            size: depthRatio > 0.7 ? 2 : 1,
+            colorIdx: i % 5,
+            isLantern: depthRatio > 0.72 && i % 3 === 0,
+            paletteDark: fishPaletteDark,
+            paletteLight: fishPaletteLight
+          });
+        }
+
+        seaweeds = [];
+        for (let sx = 6; sx < UW_W - 6; sx += 11) {
+          if (Math.random() > 0.28) {
+            seaweeds.push({
+              x: sx,
+              h: 10 + Math.floor(Math.random() * 22),
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+
+        // Giant Pixel Kraken Tentacles rising from the abyssal lakebed
+        krakenTentacles = [
+          { baseX: Math.round(UW_W * 0.14), height: Math.min(130, Math.round(UW_H * 0.16)), baseWidth: 9, phase: 0.2, speed: 1.3 },
+          { baseX: Math.round(UW_W * 0.24), height: Math.min(95, Math.round(UW_H * 0.12)), baseWidth: 7, phase: 1.7, speed: 1.6 },
+          { baseX: Math.round(UW_W * 0.78), height: Math.min(145, Math.round(UW_H * 0.18)), baseWidth: 10, phase: 3.1, speed: 1.2 },
+          { baseX: Math.round(UW_W * 0.89), height: Math.min(110, Math.round(UW_H * 0.14)), baseWidth: 8, phase: 4.5, speed: 1.5 }
+        ];
+      }
+
+      stars = [];
+      const starCount = Math.floor(VW * 0.22);
+      for (let i = 0; i < starCount; i++) {
+        stars.push({
+          x: Math.floor(Math.random() * VW),
+          y: Math.floor(Math.random() * (VH * 0.44)),
+          phase: Math.random() * Math.PI * 2,
+          big: Math.random() > 0.8
+        });
+      }
+
+      clouds = [];
+      for (let i = 0; i < 5; i++) {
+        clouds.push({
+          x: Math.floor(Math.random() * VW),
+          y: 15 + Math.floor(Math.random() * 20),
+          w: 22 + Math.floor(Math.random() * 22),
+          speed: 0.03 + Math.random() * 0.03
+        });
+      }
+
+      embers = [];
+      for (let i = 0; i < 14; i++) {
+        const e = createEmber();
+        e.life = Math.floor(Math.random() * e.maxLife);
+        embers.push(e);
+      }
+
+      fireflies = [];
+      for (let i = 0; i < 12; i++) {
+        fireflies.push({
+          baseX: VW * 0.55 + Math.random() * (VW * 0.42),
+          baseY: VH * 0.25 + Math.random() * (VH * 0.35),
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.6 + Math.random() * 0.8
+        });
+      }
+
+      fishSilhouettes = [];
+      for (let i = 0; i < 4; i++) {
+        fishSilhouettes.push({
+          x: Math.floor(Math.random() * (VW * 0.7)),
+          y: Math.floor(VH * 0.64 + Math.random() * (VH * 0.22)),
+          speed: (Math.random() > 0.5 ? 1 : -1) * (0.08 + Math.random() * 0.08)
+        });
+      }
+
+      const shoreTopY = Math.round(VH * 0.54);
+      pineTrees = [
+        { x: Math.round(VW * 0.69), baseY: shoreTopY + 9, tiers: 5, scale: 1.0 },
+        { x: Math.round(VW * 0.76), baseY: shoreTopY + 11, tiers: 6, scale: 1.15 },
+        { x: Math.round(VW * 0.90), baseY: shoreTopY + 10, tiers: 6, scale: 1.2 },
+        { x: Math.round(VW * 0.97), baseY: shoreTopY + 12, tiers: 7, scale: 1.3 }
+      ];
+
+      owlEyes = [
+        { x: Math.round(VW * 0.76), y: shoreTopY - 18 },
+        { x: Math.round(VW * 0.90), y: shoreTopY - 22 }
+      ];
+
+      breezeStreaks = [];
+      for (let i = 0; i < 12; i++) {
+        breezeStreaks.push({
+          x: Math.random() * VW,
+          y: 8 + Math.random() * (VH * 0.76),
+          len: 6 + Math.floor(Math.random() * 11),
+          speed: 0.35 + Math.random() * 0.45,
+          amp: 0.6 + Math.random() * 1.1,
+          phase: Math.random() * Math.PI * 2,
+          isLeaf: i % 4 === 0
+        });
+      }
+    }
+
+    function drawPineTree(tree, swayOffset) {
+      const trunkH = Math.round(6 * tree.scale);
+      const trunkW = Math.max(2, Math.round(2 * tree.scale));
+      const trunkTopY = tree.baseY - trunkH;
+
+      // Solid trunk planted firmly on shoreline ground
+      drawPixelRect(
+        tree.x - Math.floor(trunkW / 2),
+        trunkTopY,
+        trunkW,
+        trunkH,
+        isLightMode ? '#5c3a21' : '#1b1410'
+      );
+
+      const leftColor = isLightMode ? '#2d6a4f' : '#13312a';
+      const rightColor = isLightMode ? '#1b4332' : '#0c211c';
+
+      const tierHeight = Math.max(5, Math.round(6 * tree.scale));
+      const tierStep = Math.max(4, Math.round(4.5 * tree.scale));
+
+      // Draw tiers from bottom to top so foliage overlaps seamlessly with trunk
+      for (let i = 0; i < tree.tiers; i++) {
+        const tierBottomY = trunkTopY + 2 - i * tierStep;
+        const maxHalfW = Math.max(3, Math.round((tree.tiers - i) * 2.5 * tree.scale + 2));
+        const sway = Math.round(swayOffset * ((i + 1) / tree.tiers));
+
+        for (let row = 0; row < tierHeight; row++) {
+          const progress = row / tierHeight;
+          const halfW = Math.max(1, Math.round(maxHalfW * (1 - progress * 0.82)));
+          const yPos = tierBottomY - row;
+          drawPixelRect(tree.x - halfW + sway, yPos, halfW, 1, leftColor);
+          drawPixelRect(tree.x + sway, yPos, halfW, 1, rightColor);
+        }
+      }
+    }
+
+    function drawTent(x, y) {
+      const w = 26;
+      const h = 15;
+      for (let row = 0; row < h; row++) {
+        const halfW = Math.max(1, Math.round(((row + 1) / h) * (w / 2)));
+        // Front glowing triangle
+        drawPixelRect(x - halfW, y - h + row, halfW * 2, 1, isLightMode ? '#d97706' : '#b45309');
+        // Side roof slope
+        drawPixelRect(x + halfW, y - h + row, 12, 1, isLightMode ? '#92400e' : '#582f18');
+      }
+      // Inner warm tent entrance
+      for (let row = 4; row < h; row++) {
+        const innerHalf = Math.max(1, Math.round(((row - 3) / (h - 3)) * 5));
+        drawPixelRect(x - innerHalf, y - h + row, innerHalf * 2, 1, isLightMode ? '#fef08a' : '#f59e0b');
+      }
+      // Center tent pole line
+      drawPixelRect(x, y - h + 2, 1, h - 2, '#451a03');
+    }
+
+    function drawCampfire(x, y, time) {
+      // Logs
+      drawPixelRect(x - 5, y + 1, 10, 2, '#451a03');
+      drawPixelRect(x - 3, y, 6, 2, '#78350f');
+
+      // Animated pixel flames
+      const flicker = Math.sin(time * 9);
+      const flicker2 = Math.cos(time * 12);
+      const flameH = 6 + Math.round(flicker * 1.5);
+
+      // Outer red-orange flame
+      drawPixelRect(x - 3, y - flameH + 2, 6, flameH - 1, '#ea580c');
+      drawPixelRect(x - 2, y - flameH, 4, 2, '#f97316');
+      drawPixelRect(x - 1 + Math.round(flicker2), y - flameH - 2, 2, 2, '#fb923c');
+
+      // Bright yellow core
+      drawPixelRect(x - 2, y - flameH + 3, 4, flameH - 3, '#facc15');
+      drawPixelRect(x - 1, y - 2, 2, 2, '#fef9c3');
+    }
+
+    function renderLakesideScene(now) {
+      const t = now * 0.001;
+      const horizonY = Math.round(VH * 0.46);
+      const shoreTopY = Math.round(VH * 0.54);
+      const rect = canvas.getBoundingClientRect();
+
+      // Update smooth radial flashlight position
+      flashlightState.currentX += (flashlightState.targetX - flashlightState.currentX) * 0.16;
+      flashlightState.currentY += (flashlightState.targetY - flashlightState.currentY) * 0.16;
+      document.documentElement.style.setProperty('--cursor-x', `${flashlightState.currentX.toFixed(1)}px`);
+      document.documentElement.style.setProperty('--cursor-y', `${flashlightState.currentY.toFixed(1)}px`);
+
+      const cursorPx = ((flashlightState.currentX - rect.left) / Math.max(rect.width, 1)) * VW;
+      const cursorPy = ((flashlightState.currentY - rect.top) / Math.max(rect.height, 1)) * VH;
+
+      // 1. Sky Gradient Bands (Night vs. Daytime)
+      const skyBands = isLightMode
+        ? ['#38bdf8', '#60a5fa', '#7dd3fc', '#bae6fd', '#e0f2fe']
+        : ['#060913', '#090e1d', '#0d152a', '#111c36', '#162444'];
+      const bandH = Math.ceil(horizonY / skyBands.length);
+      skyBands.forEach((col, idx) => {
+        drawPixelRect(0, idx * bandH, VW, bandH + 1, col);
+      });
+
+      // 2. Celestial Body on Right Side of Sky (Moon in Dark Mode, Sun in Light Mode)
+      const celestialX = Math.round(VW * 0.84);
+      const celestialY = Math.round(VH * 0.14);
+      if (isLightMode) {
+        // Radiant Pixel Sun on the right
+        drawPixelRect(celestialX - 7, celestialY - 7, 14, 14, 'rgba(253, 224, 71, 0.30)');
+        drawPixelRect(celestialX - 5, celestialY - 5, 10, 10, '#facc15');
+        drawPixelRect(celestialX - 4, celestialY - 4, 8, 8, '#fef08a');
+        // Sun rays
+        const pulse = Math.round(Math.sin(t * 2.5));
+        drawPixelRect(celestialX - 1, celestialY - 9 - pulse, 2, 2, '#fde047');
+        drawPixelRect(celestialX - 1, celestialY + 7 + pulse, 2, 2, '#fde047');
+        drawPixelRect(celestialX - 9 - pulse, celestialY - 1, 2, 2, '#fde047');
+        drawPixelRect(celestialX + 7 + pulse, celestialY - 1, 2, 2, '#fde047');
+      } else {
+        // Aesthetic Multi-Layered Pixel Crescent Moon with Atmospheric Halo & Craters
+        const haloPulse = Math.sin(t * 1.6) * 0.02;
+        drawPixelRect(celestialX - 11, celestialY - 11, 22, 22, `rgba(254, 240, 138, ${(0.04 + haloPulse).toFixed(3)})`);
+        drawPixelRect(celestialX - 8, celestialY - 8, 16, 16, 'rgba(254, 249, 195, 0.09)');
+        drawPixelRect(celestialX - 6, celestialY - 6, 12, 12, 'rgba(254, 240, 138, 0.16)');
+
+        // Sculpted 11x11 Pixel Crescent Silhouette (Warm Ivory & Soft Gold Rim)
+        const moonRows = [
+          { dy: -5, x1: -2, x2: 2, rim: '#fef08a', core: '#fef9c3' },
+          { dy: -4, x1: -4, x2: 1, rim: '#fde047', core: '#fef9c3' },
+          { dy: -3, x1: -5, x2: -1, rim: '#fde047', core: '#fef9c3' },
+          { dy: -2, x1: -5, x2: -2, rim: '#facc15', core: '#fef08a' },
+          { dy: -1, x1: -6, x2: -2, rim: '#facc15', core: '#fef9c3' },
+          { dy:  0, x1: -6, x2: -2, rim: '#facc15', core: '#fef9c3' },
+          { dy:  1, x1: -6, x2: -2, rim: '#facc15', core: '#fef9c3' },
+          { dy:  2, x1: -5, x2: -2, rim: '#facc15', core: '#fef08a' },
+          { dy:  3, x1: -5, x2: -1, rim: '#fde047', core: '#fef9c3' },
+          { dy:  4, x1: -4, x2: 1, rim: '#fde047', core: '#fef9c3' },
+          { dy:  5, x1: -2, x2: 2, rim: '#fef08a', core: '#fef9c3' }
+        ];
+        moonRows.forEach((r) => {
+          const width = r.x2 - r.x1 + 1;
+          drawPixelRect(celestialX + r.x1, celestialY + r.dy, width, 1, r.core);
+          drawPixelRect(celestialX + r.x1, celestialY + r.dy, 1, 1, r.rim);
+        });
+        // Subtle crater pixels & companion star
+        drawPixelRect(celestialX - 4, celestialY - 1, 1, 1, '#eab308');
+        drawPixelRect(celestialX - 3, celestialY + 2, 1, 1, '#eab308');
+        drawPixelRect(celestialX + 3, celestialY - 2, 1, 1, '#fef9c3');
+      }
+
+      // 3. Stars (Dark Mode) or Detailed Layered Pixel Clouds (Light Mode)
+      if (isLightMode) {
+        clouds.forEach((c) => {
+          c.x += c.speed;
+          if (c.x > VW + 16) c.x = -c.w - 16;
+          const cx = Math.round(c.x);
+          const cy = Math.round(c.y);
+          const w = c.w;
+
+          // Soft sky-blue under-shadow for depth
+          drawPixelRect(cx + 1, cy + 5, w - 2, 1, '#cbd5e1');
+          drawPixelRect(cx + 3, cy + 6, w - 6, 1, '#94a3b8');
+
+          // Main fluffy cumulus body
+          drawPixelRect(cx, cy + 2, w, 3, '#f8fafc');
+          drawPixelRect(cx + 2, cy, w - 4, 3, '#ffffff');
+
+          // Top rounded pixel puffs (left, center-tall, right)
+          const leftPuffW = Math.max(5, Math.floor(w * 0.28));
+          const centerPuffW = Math.max(7, Math.floor(w * 0.42));
+          const rightPuffW = Math.max(4, Math.floor(w * 0.24));
+
+          drawPixelRect(cx + 3, cy - 2, leftPuffW, 2, '#ffffff');
+          drawPixelRect(cx + Math.floor(w * 0.28), cy - 4, centerPuffW, 4, '#ffffff');
+          drawPixelRect(cx + Math.floor(w * 0.34), cy - 5, Math.max(3, centerPuffW - 4), 1, '#ffffff');
+          drawPixelRect(cx + w - rightPuffW - 3, cy - 2, rightPuffW, 2, '#ffffff');
+
+          // Warm golden-cream sunlight rim highlight along top edges
+          drawPixelRect(cx + Math.floor(w * 0.34), cy - 5, Math.max(3, centerPuffW - 4), 1, '#fef9c3');
+          drawPixelRect(cx + 4, cy - 2, Math.max(2, leftPuffW - 2), 1, '#fef9c3');
+        });
+      } else {
+        stars.forEach((s) => {
+          const twinkle = Math.sin(t * 2.2 + s.phase);
+          if (twinkle > -0.35) {
+            const col = twinkle > 0.55 ? '#fef9c3' : '#94a3b8';
+            drawPixelRect(s.x, s.y, 1, 1, col);
+            if (s.big && twinkle > 0.65) {
+              drawPixelRect(s.x - 1, s.y, 3, 1, 'rgba(254, 249, 195, 0.45)');
+              drawPixelRect(s.x, s.y - 1, 1, 3, 'rgba(254, 249, 195, 0.45)');
+            }
+          }
+        });
+      }
+
+      // 4. Distant Treeline Silhouette along Horizon
+      const treeSilColor = isLightMode ? '#1e3a2f' : '#080e1a';
+      for (let x = 0; x < VW; x += 3) {
+        const h = 5 + Math.abs(Math.sin(x * 0.17) * 7 + Math.cos(x * 0.43) * 4);
+        drawPixelRect(x, horizonY - h, 3, h + 1, treeSilColor);
+      }
+
+      // 5. Lake Water Surface
+      const lakeTopColor = isLightMode ? '#0284c7' : '#0a162e';
+      const lakeDeepColor = isLightMode ? '#0369a1' : '#071022';
+      drawPixelRect(0, horizonY, VW, VH - horizonY, lakeTopColor);
+      drawPixelRect(0, Math.round(VH * 0.72), VW, VH, lakeDeepColor);
+
+      // Subtle water shimmer lines
+      for (let i = 0; i < 18; i++) {
+        const wx = Math.round(((i * 37 + t * 6) % (VW + 20)) - 10);
+        const wy = horizonY + 4 + ((i * 11) % (VH - horizonY - 8));
+        drawPixelRect(wx, wy, 8 + (i % 5), 1, isLightMode ? 'rgba(224, 242, 254, 0.35)' : 'rgba(56, 189, 248, 0.12)');
+      }
+
+      // 6. Hidden Fish Silhouettes Revealed by Flashlight in Water
+      if (flashlightState.mode !== 'OFF') {
+        fishSilhouettes.forEach((fish) => {
+          fish.x += fish.speed;
+          if (fish.x > VW * 0.72) fish.speed = -Math.abs(fish.speed);
+          if (fish.x < 8) fish.speed = Math.abs(fish.speed);
+
+          const dist = Math.hypot(fish.x - cursorPx, fish.y - cursorPy);
+          if (dist < 42) {
+            const fx = Math.round(fish.x);
+            const fy = Math.round(fish.y);
+            const fishCol = isLightMode ? 'rgba(7, 89, 133, 0.55)' : 'rgba(125, 211, 252, 0.35)';
+            drawPixelRect(fx - 2, fy, 5, 2, fishCol);
+            const tailDir = fish.speed > 0 ? -3 : 3;
+            drawPixelRect(fx + tailDir, fy - 1, 1, 4, fishCol);
+          }
+        });
+      }
+
+      // 7. Peninsula Shoreline on the Right Side (compact peninsula so lower lake stays blue!)
+      const shoreStartX = Math.round(VW * 0.44);
+      const grassColor = isLightMode ? '#4d7c0f' : '#142922';
+      const dirtColor = isLightMode ? '#92400e' : '#2a1d15';
+      const shoreEdgeColor = isLightMode ? '#b45309' : '#3d291d';
+      const peninsulaHeight = Math.min(26, Math.round((VH - shoreTopY) * 0.34));
+
+      for (let row = 0; row < peninsulaHeight; row++) {
+        const curveOffset = Math.round(Math.sin(row * 0.14) * 8 + Math.pow(row / peninsulaHeight, 2) * 32);
+        const sx = Math.max(Math.round(VW * 0.42), shoreStartX + curveOffset);
+        // Curve the lower-right bank inward so the fishing area & lower lake remain blue water
+        const rightWaterCut = row > 10 ? Math.round(Math.pow((row - 10) / (peninsulaHeight - 10), 1.5) * 42) : 0;
+        const ex = VW - rightWaterCut;
+        if (ex > sx + 2) {
+          drawPixelRect(sx, shoreTopY + row, ex - sx, 1, row < 4 ? grassColor : dirtColor);
+          drawPixelRect(sx, shoreTopY + row, 2, 1, shoreEdgeColor);
+          if (rightWaterCut > 0) {
+            drawPixelRect(ex - 2, shoreTopY + row, 2, 1, shoreEdgeColor);
+          }
+          // Bottom shoreline rim where peninsula meets lower blue lake
+          if (row >= peninsulaHeight - 2) {
+            drawPixelRect(sx, shoreTopY + row, ex - sx, 1, shoreEdgeColor);
+          }
+        }
+      }
+
+      // 8. Pine Trees, Tent, and Campfire
+      const swayOffset = Math.sin(t * 1.4) * 0.8;
+      pineTrees.forEach((tree) => drawPineTree(tree, swayOffset));
+
+      // Hidden Glowing Owl Eyes inside Pine Trees when Flashlight shines nearby
+      if (!isLightMode && flashlightState.mode !== 'OFF') {
+        owlEyes.forEach((owl) => {
+          const dist = Math.hypot(owl.x - cursorPx, owl.y - cursorPy);
+          if (dist < 44) {
+            drawPixelRect(owl.x - 2, owl.y, 1, 1, '#facc15');
+            drawPixelRect(owl.x + 1, owl.y, 1, 1, '#facc15');
+          }
+        });
+      }
+
+      const tentX = Math.round(VW * 0.72);
+      const tentY = shoreTopY + 12;
+      drawTent(tentX, tentY);
+
+      const fireX = Math.round(VW * 0.82);
+      const fireY = shoreTopY + 11;
+      drawCampfire(fireX, fireY, t);
+
+      // Rising Embers
+      embers.forEach((e, idx) => {
+        e.x += e.vx + Math.sin(t * 4 + idx) * 0.04;
+        e.y += e.vy;
+        e.life++;
+        if (e.life >= e.maxLife) {
+          embers[idx] = createEmber();
+        } else {
+          drawPixelRect(e.x, e.y, 1, 1, e.color);
+        }
+      });
+
+      // Fireflies near forest at night
+      if (!isLightMode) {
+        fireflies.forEach((ff) => {
+          const fx = ff.baseX + Math.cos(t * ff.speed + ff.phase) * 5;
+          const fy = ff.baseY + Math.sin(t * ff.speed * 1.3 + ff.phase) * 3;
+          const glow = Math.sin(t * 3 + ff.phase);
+          if (glow > 0.1) {
+            drawPixelRect(fx, fy, 1, 1, '#fef08a');
+          }
+        });
+      }
+
+      // 9. Left Pier Angler & Right-Corner Solid-Black Fisherman Facing Right
+      const lineColor = isLightMode ? '#000000' : '#ffffff';
+      const blackColor = '#000000';
+      const waterSurfaceY = shoreTopY + 10;
+
+      // Detailed Shoreline Rocks & Grass Tufts (Original Lakeside Aesthetic)
+      const rockCol1 = isLightMode ? '#64748b' : '#334155';
+      const rockCol2 = isLightMode ? '#475569' : '#1e293b';
+      drawPixelRect(VW * 0.54, shoreTopY + 5, 4, 2, rockCol1);
+      drawPixelRect(VW * 0.55, shoreTopY + 4, 2, 1, rockCol2);
+      drawPixelRect(VW * 0.66, shoreTopY + 13, 5, 2, rockCol1);
+      drawPixelRect(VW * 0.80, shoreTopY + 8, 4, 2, rockCol2);
+      drawPixelRect(VW * 0.85, shoreTopY + 12, 3, 2, rockCol1);
+
+      // Foreground swaying grass blades along bottom-left bank
+      const grassBladeCol = isLightMode ? '#15803d' : '#091512';
+      const grassSway = Math.round(Math.sin(t * 2.1));
+      for (let gx = 4; gx < VW * 0.44; gx += 7) {
+        const gh = 4 + (gx % 4);
+        drawPixelRect(gx, VH - gh, 1, gh, grassBladeCol);
+        drawPixelRect(gx + grassSway, VH - gh - 2, 1, 2, grassBladeCol);
+      }
+
+      // Left Angler sitting on shore edge fishing into the lake (with detailed reflection)
+      const leftFisherX = Math.round(VW * 0.51);
+      const leftFisherY = shoreTopY + 6;
+      // Hat & Head
+      drawPixelRect(leftFisherX - 1, leftFisherY - 7, 4, 1, '#92400e');
+      drawPixelRect(leftFisherX, leftFisherY - 9, 3, 2, '#b45309');
+      drawPixelRect(leftFisherX, leftFisherY - 6, 3, 3, '#f5d0a9');
+      // Shirt & Seated Pants
+      drawPixelRect(leftFisherX, leftFisherY - 3, 3, 4, '#15803d');
+      drawPixelRect(leftFisherX - 2, leftFisherY + 1, 4, 2, '#1e3a8a');
+      // Fishing rod extending left over lake
+      const leftRodTipX = leftFisherX - 12;
+      const leftRodTipY = leftFisherY - 11 + Math.round(Math.sin(t * 1.8) * 0.5);
+      for (let step = 0; step <= 10; step++) {
+        drawPixelRect(leftFisherX - 1 - step, leftFisherY - 2 - Math.floor(step * 0.9), 1, 1, '#d97706');
+      }
+      // Vertical fishing line into water
+      drawPixelRect(leftRodTipX, leftRodTipY, 1, waterSurfaceY - leftRodTipY, lineColor);
+      drawPixelRect(leftRodTipX, waterSurfaceY, 1, 2, '#ef4444');
+
+      // Shimmering Water Reflection of Left Angler & Fishing Line
+      const reflWave = Math.round(Math.sin(t * 2.6));
+      drawPixelRect(leftFisherX + reflWave, waterSurfaceY + 5, 3, 4, 'rgba(21, 128, 61, 0.28)');
+      drawPixelRect(leftFisherX + reflWave, waterSurfaceY + 9, 3, 2, 'rgba(180, 83, 9, 0.25)');
+      for (let lr = 0; lr < 6; lr++) {
+        const lShift = Math.round(Math.sin(t * 3.2 + lr) * 1.2);
+        drawPixelRect(leftRodTipX + lShift, waterSurfaceY + 3 + lr * 3, 1, 2, isLightMode ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.25)');
+      }
+
+      // Calculate Scroll Progress for Dynamic Fishing Pose
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+      // Rightmost Corner Solid-Black Fisherman Facing Right (Animated Fishing Pose on Scroll)
+      const rightFisherX = VW - 16;
+      const rightFisherY = shoreTopY + 11;
+      // Subtle lean back when reeling/deep casting
+      const bodyLean = scrollProgress > 0.72 ? -1 : 0;
+
+      // Cap & Head (facing right)
+      drawPixelRect(rightFisherX + bodyLean, rightFisherY - 9, 3, 2, blackColor);
+      drawPixelRect(rightFisherX + bodyLean, rightFisherY - 7, 5, 1, blackColor);
+      drawPixelRect(rightFisherX + bodyLean, rightFisherY - 6, 3, 3, blackColor);
+      // Torso & Seated Legs facing right
+      drawPixelRect(rightFisherX - 1 + bodyLean, rightFisherY - 3, 4, 4, blackColor);
+      drawPixelRect(rightFisherX - 1, rightFisherY + 1, 6, 2, blackColor);
+      drawPixelRect(rightFisherX + 4, rightFisherY, 1, 3, blackColor);
+
+      // Arms & fishing rod (rod bends downward under tension as line goes deeper!)
+      drawPixelRect(rightFisherX + 1, rightFisherY - 2, 3, 2, blackColor);
+      const rodBendY = Math.round(scrollProgress * 3.5 + Math.sin(t * 2.5) * 0.5);
+      const rightRodTipX = rightFisherX + 13;
+      const rightRodTipY = rightFisherY - 11 + rodBendY;
+      for (let step = 0; step <= 10; step++) {
+        const curveY = Math.floor((step / 10) * (step / 10) * rodBendY);
+        drawPixelRect(
+          rightFisherX + 3 + step,
+          rightFisherY - 2 - Math.floor(step * 0.9) + curveY,
+          1,
+          1,
+          blackColor
+        );
+      }
+
+      // Draw Scroll-Extended Fishing Line, Hook, & Interactive Fish Bite on Fixed Viewport Overlay
+      renderScrollFishingLine(rect, rightRodTipX, rightRodTipY, lineColor, t, scrollProgress);
+
+      // 11. Interactive Click Ripples on Water
+      ripples.forEach((rip, i) => {
+        rip.r += 0.25;
+        rip.alpha -= 0.015;
+        if (rip.alpha <= 0) {
+          ripples.splice(i, 1);
+        } else {
+          const rx = Math.round(rip.r);
+          const ry = Math.max(1, Math.round(rip.r * 0.4));
+          ctx.fillStyle = isLightMode
+            ? `rgba(255, 255, 255, ${rip.alpha.toFixed(2)})`
+            : `rgba(125, 211, 252, ${rip.alpha.toFixed(2)})`;
+          ctx.fillRect(rip.x - rx, rip.y - ry, rx * 2, 1);
+          ctx.fillRect(rip.x - rx, rip.y + ry, rx * 2, 1);
+        }
+      });
+
+      // 12. Gentle Pixel Breeze Streaks & Drifting Night Leaves (Dark Mode Only)
+      if (!isLightMode) {
+        breezeStreaks.forEach((b) => {
+          b.x += b.speed + Math.sin(t * 1.3 + b.phase) * 0.08;
+          if (b.x > VW + 16) {
+            b.x = -b.len - 6;
+            b.y = 8 + Math.random() * (VH * 0.76);
+          }
+          const bx = Math.round(b.x);
+          const by = Math.round(b.y + Math.sin(t * 2.4 + b.phase + b.x * 0.04) * b.amp);
+          const alpha = (0.14 + 0.12 * Math.sin(t * 2.0 + b.phase)).toFixed(2);
+
+          if (b.isLeaf) {
+            const leafFlip = Math.round(Math.sin(t * 6 + b.phase));
+            drawPixelRect(bx, by, 2, 1, `rgba(110, 231, 183, ${(Number(alpha) + 0.14).toFixed(2)})`);
+            drawPixelRect(bx + 1, by + leafFlip, 1, 1, `rgba(52, 211, 153, ${(Number(alpha) + 0.1).toFixed(2)})`);
+          } else {
+            const seg1 = Math.max(2, Math.floor(b.len * 0.6));
+            const seg2 = Math.max(2, b.len - seg1 - 2);
+            drawPixelRect(bx, by, seg1, 1, `rgba(186, 230, 253, ${alpha})`);
+            drawPixelRect(bx + seg1 + 2, by - 1, seg2, 1, `rgba(125, 211, 252, ${(Number(alpha) * 0.8).toFixed(2)})`);
+          }
+        });
+      }
+
+      // Render Deep Underwater Lake Ecosystem Below Hero
+      renderUnderwaterDepth(t, scrollProgress);
+
+      requestAnimationFrame(renderLakesideScene);
+    }
+
+    function renderUnderwaterDepth(t, scrollProgress) {
+      if (!underwaterCanvas || UW_H <= 0) return;
+
+      // Multi-tiered water depth bands transitioning smoothly from upper lake to abyssal lakebed
+      const depthBands = isLightMode
+        ? ['#0369a1', '#075985', '#0c4a6e', '#083344', '#06283d', '#041c2c']
+        : ['#071022', '#060d1c', '#050b18', '#040812', '#03060e', '#02040a'];
+
+      const bandHeight = Math.ceil(UW_H / depthBands.length);
+      depthBands.forEach((color, idx) => {
+        drawUnderwaterRect(0, idx * bandHeight, UW_W, bandHeight + 1, color);
+      });
+
+      // Subtle depth meter markers on the far left edge (10m, 25m, 50m, 80m, 100m)
+      const markerCol = isLightMode ? 'rgba(186, 230, 253, 0.35)' : 'rgba(148, 163, 184, 0.22)';
+      for (let y = 40; y < UW_H - 40; y += 55) {
+        const isMajor = (y % 110) < 55;
+        drawUnderwaterRect(0, y, isMajor ? 7 : 4, 1, markerCol);
+      }
+
+      // Swimming Pixel Fish across all depths (including deep-sea angler/lantern fish near bottom)
+      deepFish.forEach((fish) => {
+        fish.x += fish.speed;
+        if (fish.x > UW_W + 14) fish.x = -14;
+        if (fish.x < -14) fish.x = UW_W + 14;
+
+        const fx = Math.round(fish.x);
+        const fy = Math.round(fish.y + Math.sin(t * 1.8 + fish.y) * 1.5);
+        const dir = fish.speed >= 0 ? 1 : -1;
+        const bodyCol = isLightMode ? fish.paletteLight[fish.colorIdx] : fish.paletteDark[fish.colorIdx];
+        const s = fish.size;
+
+        // Fish torso
+        drawUnderwaterRect(fx - 3 * s, fy - s, 6 * s, 2 * s, bodyCol);
+        drawUnderwaterRect(fx - 2 * s, fy - 2 * s, 4 * s, 4 * s, bodyCol);
+        // Tail fin
+        const tailWave = Math.round(Math.sin(t * 7 + fish.y));
+        drawUnderwaterRect(fx - dir * (4 * s), fy - s + tailWave, 2 * s, 2 * s, bodyCol);
+
+        // Bioluminescent lantern lure on deep-water fish
+        if (fish.isLantern) {
+          drawUnderwaterRect(fx + dir * (3 * s), fy - 3 * s, s, 2 * s, '#94a3b8');
+          drawUnderwaterRect(fx + dir * (4 * s), fy - 3 * s, s + 1, s + 1, '#fef08a');
+        }
+      });
+
+      // Rising Pixel Bubbles drifting upward toward the lake surface
+      const bubbleCol = isLightMode ? 'rgba(224, 242, 254, 0.45)' : 'rgba(125, 211, 252, 0.25)';
+      deepBubbles.forEach((b) => {
+        b.y -= b.speed;
+        if (b.y < 0) {
+          b.y = UW_H - 12;
+          b.x = Math.floor(Math.random() * UW_W);
+        }
+        const bx = Math.round(b.x + Math.sin(t * 2.2 + b.phase) * 1.6);
+        drawUnderwaterRect(bx, b.y, b.size, b.size, bubbleCol);
+      });
+
+      // Lakebed Floor, Rocks & Swaying Kelp/Seaweed at the Very Bottom of the Page
+      const bedY = UW_H - 14;
+      const bedTopCol = isLightMode ? '#0f172a' : '#050811';
+      const bedRockCol = isLightMode ? '#1e293b' : '#0a101d';
+      const kelpCol = isLightMode ? '#065f46' : '#064e3b';
+      const kelpLightCol = isLightMode ? '#047857' : '#047857';
+
+      // Giant Swaying Pixel Kraken Tentacles rising from the deep lakebed
+      const krakenMainCol = isLightMode ? '#311042' : '#1e0b2b';
+      const krakenShadeCol = isLightMode ? '#4c1d66' : '#2e1042';
+      const krakenSuckerCol = isLightMode ? '#c084fc' : '#7e22ce';
+
+      krakenTentacles.forEach((tent) => {
+        const segStep = 3;
+        const totalSegs = Math.floor(tent.height / segStep);
+        for (let s = 0; s < totalSegs; s++) {
+          const ratio = s / totalSegs;
+          const segW = Math.max(2, Math.round(tent.baseWidth * (1 - ratio * 0.82)));
+          const wave = Math.round(
+            Math.sin(t * tent.speed + tent.phase + ratio * 4.2) * (4 + ratio * 12) +
+            Math.cos(t * 0.9 + tent.phase) * (ratio * 4)
+          );
+          const tx = tent.baseX + wave - Math.floor(segW / 2);
+          const ty = bedY - s * segStep;
+
+          // Main dark violet tentacle body & highlight ridge
+          drawUnderwaterRect(tx, ty, segW, segStep, krakenMainCol);
+          if (segW >= 4) {
+            drawUnderwaterRect(tx + 1, ty, Math.max(1, segW - 2), segStep, krakenShadeCol);
+          }
+          // Glowing pixel suckers along the inner curve
+          if (s > 2 && s < totalSegs - 3 && s % 3 === 0 && segW >= 3) {
+            drawUnderwaterRect(tx + segW - 1, ty, 2, 2, krakenSuckerCol);
+          }
+        }
+      });
+
+      // Swaying pixel kelp plants rooted on the lakebed
+      seaweeds.forEach((sw) => {
+        for (let seg = 0; seg < sw.h; seg += 2) {
+          const sway = Math.round(Math.sin(t * 1.6 + sw.phase + seg * 0.25) * (seg / sw.h) * 2.2);
+          drawUnderwaterRect(
+            sw.x + sway,
+            bedY - seg,
+            2,
+            2,
+            seg % 4 === 0 ? kelpLightCol : kelpCol
+          );
+        }
+      });
+
+      // Uneven Rocky Lakebed Silhouette at the bottom edge
+      for (let x = 0; x < UW_W; x += 4) {
+        const mound = Math.round(Math.abs(Math.sin(x * 0.08) * 5 + Math.cos(x * 0.21) * 3));
+        drawUnderwaterRect(x, bedY - mound, 4, 14 + mound, bedTopCol);
+        if (x % 12 === 0) {
+          drawUnderwaterRect(x + 1, bedY - mound + 2, 6, 4, bedRockCol);
+        }
+      }
+    }
+
+    let lastScrollY = window.scrollY;
+    let scrollVelocity = 0;
+    let smoothScrollProgress = 0;
+    let smoothRodX = null;
+    let smoothRodY = null;
+    let caughtFishState = { active: false, timer: 0, hooked: false };
+
+    window.addEventListener('scroll', () => {
+      const currentY = window.scrollY;
+      scrollVelocity += (currentY - lastScrollY) * 0.35;
+      lastScrollY = currentY;
+
+      // Trigger celebratory pixel catch if user scrolled deep (>75%) and reels back up near top (<20%)
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const progress = currentY / maxScroll;
+      if (progress > 0.75) {
+        caughtFishState.hooked = true;
+      } else if (progress < 0.18 && caughtFishState.hooked) {
+        caughtFishState.hooked = false;
+        caughtFishState.active = true;
+        caughtFishState.timer = 110;
+      }
+    }, { passive: true });
+
+    function renderScrollFishingLine(heroRect, rodTipX, rodTipY, lineColor, t, scrollProgress) {
+      const w = scrollLineCanvas.width;
+      const h = scrollLineCanvas.height;
+      scrollLineCtx.clearRect(0, 0, w, h);
+
+      const scaleX = heroRect.width / VW;
+      const scaleY = heroRect.height / VH;
+
+      // Smoothly interpolate scrollProgress with spring-like damping so line never jumps abruptly
+      smoothScrollProgress += (scrollProgress - smoothScrollProgress) * 0.1;
+
+      // Target rod tip coordinate on screen; smoothly clamp to top edge (y = -4) as hero scrolls out of view
+      const targetRodX = heroRect.left + rodTipX * scaleX;
+      const targetRodY = Math.max(-4, heroRect.top + rodTipY * scaleY);
+
+      if (smoothRodX === null || smoothRodY === null) {
+        smoothRodX = targetRodX;
+        smoothRodY = targetRodY;
+      } else {
+        smoothRodX += (targetRodX - smoothRodX) * 0.25;
+        smoothRodY += (targetRodY - smoothRodY) * 0.25;
+      }
+
+      const screenRodX = Math.round(smoothRodX);
+      const screenRodY = Math.round(smoothRodY);
+
+      // Smoothly decay scroll velocity for gentle pendulum sway
+      scrollVelocity *= 0.85;
+      const clampedVel = Math.max(-6, Math.min(6, scrollVelocity * 0.18));
+      const swayX = Math.round(Math.sin(t * 2.0) * 1.5 - clampedVel);
+
+      // Smoothly extend hook depth from initial cast position down to bottom of viewport
+      const initialDrop = Math.round(32 * scaleY);
+      const initialHookY = Math.max(48, Math.round(heroRect.top + rodTipY * scaleY + initialDrop));
+      const maxReachY = h - 46;
+      const easedProgress = 1 - Math.pow(1 - smoothScrollProgress, 1.35);
+      const rawTipY = Math.round(initialHookY + easedProgress * Math.max(0, maxReachY - initialHookY));
+
+      // Gentle nibble oscillation when scrolled deep (> 65%)
+      const isNibbling = smoothScrollProgress > 0.65;
+      const biteTugY = isNibbling ? Math.round(Math.sin(t * 11) * 2) : Math.round(Math.sin(t * 2.2) * 1.5);
+      const finalY = Math.max(screenRodY + 18, rawTipY + biteTugY);
+      const finalX = screenRodX + swayX;
+
+      if (finalY > screenRodY) {
+        const lineWidth = Math.max(2, Math.round(scaleX * 0.7));
+        const segments = 20;
+
+        // Draw segmented catenary-like fishing line from rod tip to swaying hook
+        scrollLineCtx.fillStyle = lineColor;
+        for (let i = 0; i < segments; i++) {
+          const p1 = i / segments;
+          const p2 = (i + 1) / segments;
+          const x1 = Math.round(screenRodX + (finalX - screenRodX) * (p1 * p1));
+          const y1 = Math.round(screenRodY + (finalY - screenRodY) * p1);
+          const y2 = Math.round(screenRodY + (finalY - screenRodY) * p2);
+          scrollLineCtx.fillRect(x1, y1, lineWidth, Math.max(1, y2 - y1 + 1));
+        }
+
+        const pSize = Math.max(3, lineWidth * 2);
+
+        // Pixel J-Hook at the bottom tip of the fishing line
+        scrollLineCtx.fillStyle = lineColor;
+        scrollLineCtx.fillRect(finalX, finalY, lineWidth, pSize * 2);
+        scrollLineCtx.fillRect(finalX - pSize, finalY + pSize * 2, pSize + lineWidth, lineWidth);
+        scrollLineCtx.fillRect(finalX - pSize, finalY + pSize, lineWidth, pSize);
+
+        // Curious Pixel Fish swimming up & nibbling the hook when scrolled deep!
+        if (smoothScrollProgress > 0.45 || caughtFishState.hooked) {
+          const fishSwimOffset = isNibbling
+            ? Math.round(Math.abs(Math.sin(t * 6)) * 3)
+            : Math.round(16 + Math.sin(t * 2) * 4);
+          const fishX = finalX - pSize - 18 - fishSwimOffset;
+          const fishY = finalY + pSize;
+          const fishBodyCol = isLightMode ? '#0284c7' : '#38bdf8';
+          const fishFinCol = isLightMode ? '#0369a1' : '#7dd3fc';
+
+          // Pixel Fish Body facing right toward hook
+          scrollLineCtx.fillStyle = fishBodyCol;
+          scrollLineCtx.fillRect(fishX, fishY - 3, 12, 6);
+          scrollLineCtx.fillRect(fishX + 12, fishY - 2, 3, 4);
+          // Tail fin flapping
+          const tailWag = Math.round(Math.sin(t * 9));
+          scrollLineCtx.fillStyle = fishFinCol;
+          scrollLineCtx.fillRect(fishX - 4, fishY - 4 + tailWag, 4, 8);
+          // Eye
+          scrollLineCtx.fillStyle = '#0f172a';
+          scrollLineCtx.fillRect(fishX + 10, fishY - 1, 2, 2);
+
+          // Exclamation "!" pixel indicator when nibbling
+          if (isNibbling) {
+            scrollLineCtx.fillStyle = '#facc15';
+            scrollLineCtx.fillRect(finalX - 2, finalY - 18, 4, 10);
+            scrollLineCtx.fillRect(finalX - 2, finalY - 6, 4, 3);
+          }
+        }
+
+        // Celebratory caught fish dangling on hook when reeled back up to top!
+        if (caughtFishState.active && caughtFishState.timer > 0) {
+          caughtFishState.timer--;
+          const dangleY = finalY + pSize * 2;
+          scrollLineCtx.fillStyle = '#facc15';
+          scrollLineCtx.fillRect(finalX - 3, dangleY, 6, 12);
+          scrollLineCtx.fillRect(finalX - 5, dangleY + 12, 10, 4);
+        } else if (caughtFishState.timer <= 0) {
+          caughtFishState.active = false;
+        }
+      }
+    }
+
+    document.getElementById('hero').addEventListener('click', (e) => {
+      if (e.target.closest('a, button')) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = Math.floor(((e.clientX - rect.left) / rect.width) * VW);
+      const py = Math.floor(((e.clientY - rect.top) / rect.height) * VH);
+
+      if (py >= VH * 0.54) {
+        ripples.push({ x: px, y: py, r: 2, alpha: 0.9 });
+      } else {
+        stars.push({ x: px, y: py, phase: 0, big: true });
+      }
+      for (let i = 0; i < 5; i++) embers.push(createEmber());
+    });
+
+    // =========================================================================
+    // 5. WEB AUDIO LO-FI CAMPFIRE CRACKLE & NIGHT BREEZE SYNTHESIZER
+    // =========================================================================
+    let audioCtx = null;
+    let isAudioPlaying = false;
+    let crackleTimer = null;
+
+    function toggleCampfireAudio() {
+      const btn = document.getElementById('audioToggleBtn');
+
+      if (!isAudioPlaying) {
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!audioCtx) audioCtx = new AudioContext();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+          masterGain.connect(audioCtx.destination);
+
+          const bufferSize = audioCtx.sampleRate * 2;
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          let lastOut = 0.0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            output[i] = (lastOut + 0.02 * white) / 1.02;
+            lastOut = output[i];
+            output[i] *= 1.5;
+          }
+
+          const breezeSource = audioCtx.createBufferSource();
+          breezeSource.buffer = noiseBuffer;
+          breezeSource.loop = true;
+
+          const lowpass = audioCtx.createBiquadFilter();
+          lowpass.type = 'lowpass';
+          lowpass.frequency.value = 280;
+
+          breezeSource.connect(lowpass);
+          lowpass.connect(masterGain);
+          breezeSource.start(0);
+
+          crackleTimer = setInterval(() => {
+            if (!isAudioPlaying || !audioCtx) return;
+            if (Math.random() > 0.32) {
+              const osc = audioCtx.createOscillator();
+              const popGain = audioCtx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(150 + Math.random() * 480, audioCtx.currentTime);
+              osc.frequency.exponentialRampToValueAtTime(45, audioCtx.currentTime + 0.04);
+
+              popGain.gain.setValueAtTime(0.13 * Math.random(), audioCtx.currentTime);
+              popGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+
+              osc.connect(popGain);
+              popGain.connect(masterGain);
+              osc.start();
+              osc.stop(audioCtx.currentTime + 0.05);
+            }
+          }, 180);
+
+          isAudioPlaying = true;
+          btn.textContent = 'CAMPFIRE: ON';
+          btn.classList.remove('text-slate-300');
+          btn.classList.add('text-emerald-300');
+          showToast('CAMPFIRE AUDIO', 'Suara gemeretak api unggun & angin malam aktif.');
+        } catch (err) {
+          showToast('AUDIO INFO', 'Klik kembali untuk mengaktifkan suara.');
+        }
+      } else {
+        isAudioPlaying = false;
+        if (crackleTimer) clearInterval(crackleTimer);
+        if (audioCtx) audioCtx.suspend();
+        btn.textContent = 'CAMPFIRE: OFF';
+        btn.classList.remove('text-emerald-300');
+        btn.classList.add('text-slate-300');
+      }
+    }
+
+    // =========================================================================
+    // 6. TOAST, MODALS & INTERACTION HANDLERS
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(title, body) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastBody').textContent = body;
+      toast.classList.remove('translate-y-24', 'opacity-0');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initPixelWorld();
+      requestAnimationFrame(renderLakesideScene);
+      renderInventory('web');
+      renderProjects('all');
+
+      window.addEventListener('resize', initPixelWorld);
+
+      // Initialize Walking Pixel Crabs Effect on All Cards (Dark & Light Mode)
+      initCardWaterEffects();
+
+      document.getElementById('themeToggleBtn').addEventListener('click', toggleThemeMode);
+      document.getElementById('flashlightToggleBtn').addEventListener('click', cycleFlashlightMode);
+      document.getElementById('audioToggleBtn').addEventListener('click', toggleCampfireAudio);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key.toLowerCase() === 't') {
+          toggleThemeMode();
+        } else if (e.key.toLowerCase() === 'f') {
+          cycleFlashlightMode();
+        } else if (e.key === 'Escape') {
+          closeProjectModal();
+          document.getElementById('contactModal').classList.add('hidden');
+          document.getElementById('contactModal').classList.remove('flex');
+        }
+      });
+
+      document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+        document.getElementById('mobileNav').classList.toggle('hidden');
+      });
+
+      document.querySelectorAll('#mobileNav a').forEach((link) => {
+        link.addEventListener('click', () => {
+          document.getElementById('mobileNav').classList.add('hidden');
+        });
+      });
+
+      // Inventory Category Tabs
+      document.querySelectorAll('.inv-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.inv-tab').forEach((t) => {
+            t.classList.remove('bg-amber-400', 'text-midnight', 'border-amber-300');
+            t.classList.add('bg-nightCard', 'text-slate-300', 'border-slate-700');
+          });
+          tab.classList.remove('bg-nightCard', 'text-slate-300', 'border-slate-700');
+          tab.classList.add('bg-amber-400', 'text-midnight', 'border-amber-300');
+          renderInventory(tab.dataset.inv);
+        });
+      });
+
+      // Project Filter Tabs
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            b.classList.remove('bg-amber-400', 'text-midnight', 'border-amber-300');
+            b.classList.add('bg-nightCard', 'text-slate-300', 'border-slate-700');
+          });
+          btn.classList.remove('bg-nightCard', 'text-slate-300', 'border-slate-700');
+          btn.classList.add('bg-amber-400', 'text-midnight', 'border-amber-300');
+          renderProjects(btn.dataset.filter);
+        });
+      });
+
+      document.getElementById('closeProjectModalBtn').addEventListener('click', closeProjectModal);
+      document.getElementById('projectModal').addEventListener('click', (e) => {
+        if (e.target.id === 'projectModal') closeProjectModal();
+      });
+
+      const contactModal = document.getElementById('contactModal');
+      document.getElementById('openContactModalBtn').addEventListener('click', () => {
+        contactModal.classList.remove('hidden');
+        contactModal.classList.add('flex');
+      });
+      document.getElementById('closeContactModalBtn').addEventListener('click', () => {
+        contactModal.classList.add('hidden');
+        contactModal.classList.remove('flex');
+      });
+      contactModal.addEventListener('click', (e) => {
+        if (e.target === contactModal) {
+          contactModal.classList.add('hidden');
+          contactModal.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('contactForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('contactName').value.trim();
+        contactModal.classList.add('hidden');
+        contactModal.classList.remove('flex');
+        showToast('QUEST SENT', `Terima kasih ${name}, pesan Anda telah tercatat!`);
+        e.target.reset();
+      });
+
+      document.getElementById('copyGithubBtn').addEventListener('click', () => {
+        const tempInput = document.createElement('input');
+        tempInput.value = 'https://github.com/samuellatuihamallo';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast('COPIED', 'URL GitHub disalin ke clipboard!');
+      });
+    });
+
+    // =========================================================================
+    // 7. WALKING PIXEL CRABS AROUND HOVERED CARDS (DARK & LIGHT MODE)
+    // =========================================================================
+    let activeWaterCard = null;
+    let waterAnimFrame = null;
+    let sharedWaterCanvas = null;
+
+    function getSharedWaterCanvas() {
+      if (!sharedWaterCanvas) {
+        sharedWaterCanvas = document.createElement('canvas');
+        sharedWaterCanvas.className = 'card-water-canvas';
+        sharedWaterCanvas.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(sharedWaterCanvas);
+      }
+      return sharedWaterCanvas;
+    }
+
+    function attachWaterEffectToCard(card) {
+      if (!card || card.dataset.waterReady === 'true') return;
+      card.dataset.waterReady = 'true';
+
+      // Create a pack of walking pixel crabs patrolling along the card border
+      const crabs = [];
+      const crabCount = 6;
+      for (let i = 0; i < crabCount; i++) {
+        crabs.push({
+          t: i / crabCount,
+          speed: (i % 2 === 0 ? 1 : -1) * (0.016 + (i % 3) * 0.004),
+          stepPhase: i * 1.4,
+          variant: i % 3
+        });
+      }
+
+      card.addEventListener('mouseenter', () => {
+        const wCanvas = getSharedWaterCanvas();
+        const rect = card.getBoundingClientRect();
+        const pad = 28;
+        const targetW = Math.max(20, Math.round(rect.width + pad * 2));
+        const targetH = Math.max(20, Math.round(rect.height + pad * 2));
+        wCanvas.width = targetW;
+        wCanvas.height = targetH;
+        wCanvas.style.width = `${targetW}px`;
+        wCanvas.style.height = `${targetH}px`;
+        wCanvas.style.left = `${Math.round(rect.left - pad)}px`;
+        wCanvas.style.top = `${Math.round(rect.top - pad)}px`;
+        wCanvas.classList.add('is-active');
+
+        activeWaterCard = { card, canvas: wCanvas, crabs, pad };
+        if (!waterAnimFrame) {
+          waterAnimFrame = requestAnimationFrame(renderCardWaterAura);
+        }
+      });
+
+      card.addEventListener('mouseleave', () => {
+        if (activeWaterCard && activeWaterCard.card === card) {
+          const ctxW = activeWaterCard.canvas.getContext('2d');
+          ctxW.clearRect(0, 0, activeWaterCard.canvas.width, activeWaterCard.canvas.height);
+          activeWaterCard.canvas.classList.remove('is-active');
+          activeWaterCard = null;
+        }
+      });
+    }
+
+    function initCardWaterEffects() {
+      document.querySelectorAll('.pixel-box').forEach(attachWaterEffectToCard);
+
+      const projectsGrid = document.getElementById('projectsGrid');
+      if (projectsGrid) {
+        const observer = new MutationObserver(() => {
+          projectsGrid.querySelectorAll('.pixel-box').forEach(attachWaterEffectToCard);
+        });
+        observer.observe(projectsGrid, { childList: true });
+      }
+    }
+
+    function getPerimeterPoint(progress, borderOffset, innerW, innerH, radius) {
+      const p = ((progress % 1) + 1) % 1;
+      const r = Math.max(0, Math.min(radius, innerW / 2, innerH / 2));
+      const straightW = Math.max(0, innerW - 2 * r);
+      const straightH = Math.max(0, innerH - 2 * r);
+      const arcLen = (Math.PI * r) / 2;
+
+      const segTop = straightW;
+      const segTR = arcLen;
+      const segRight = straightH;
+      const segBR = arcLen;
+      const segBottom = straightW;
+      const segBL = arcLen;
+      const segLeft = straightH;
+      const totalPerim = Math.max(1, segTop + segTR + segRight + segBR + segBottom + segBL + segLeft);
+
+      let d = p * totalPerim;
+      const left = borderOffset;
+      const top = borderOffset;
+      const right = borderOffset + innerW;
+      const bottom = borderOffset + innerH;
+
+      // 1. Top edge (left to right)
+      if (d <= segTop) {
+        return { x: left + r + d, y: top, nx: 0, ny: -1 };
+      }
+      d -= segTop;
+
+      // 2. Top-right corner arc (-PI/2 to 0)
+      if (d <= segTR && r > 0) {
+        const angle = -Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
+        const cx = right - r;
+        const cy = top + r;
+        return { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r, nx: Math.cos(angle), ny: Math.sin(angle) };
+      }
+      d -= segTR;
+
+      // 3. Right edge (top to bottom)
+      if (d <= segRight) {
+        return { x: right, y: top + r + d, nx: 1, ny: 0 };
+      }
+      d -= segRight;
+
+      // 4. Bottom-right corner arc (0 to PI/2)
+      if (d <= segBR && r > 0) {
+        const angle = (d / arcLen) * (Math.PI / 2);
+        const cx = right - r;
+        const cy = bottom - r;
+        return { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r, nx: Math.cos(angle), ny: Math.sin(angle) };
+      }
+      d -= segBR;
+
+      // 5. Bottom edge (right to left)
+      if (d <= segBottom) {
+        return { x: right - r - d, y: bottom, nx: 0, ny: 1 };
+      }
+      d -= segBottom;
+
+      // 6. Bottom-left corner arc (PI/2 to PI)
+      if (d <= segBL && r > 0) {
+        const angle = Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
+        const cx = left + r;
+        const cy = bottom - r;
+        return { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r, nx: Math.cos(angle), ny: Math.sin(angle) };
+      }
+      d -= segBL;
+
+      // 7. Left edge (bottom to top)
+      if (d <= segLeft) {
+        return { x: left, y: bottom - r - d, nx: -1, ny: 0 };
+      }
+      d -= segLeft;
+
+      // 8. Top-left corner arc (PI to 3*PI/2)
+      const angle = Math.PI + (r > 0 ? (d / arcLen) * (Math.PI / 2) : 0);
+      const cx = left + r;
+      const cy = top + r;
+      return { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r, nx: Math.cos(angle), ny: Math.sin(angle) };
+    }
+
+    function drawWalkingCrab(ctxW, cx, cy, nx, ny, time, stepPhase, variant) {
+      // Tangent vector along the border so the crab walks sideways like a real crab
+      const tx = -ny;
+      const ty = nx;
+
+      // Scuttling leg & claw cycle
+      const gait = Math.sin(time * 13 + stepPhase);
+      const legSwing = Math.round(gait * 2);
+      const clawSnap = Math.round(Math.sin(time * 7 + stepPhase) * 1.5);
+      const hopOffset = Math.max(0, Math.round(Math.abs(Math.cos(time * 13 + stepPhase)) * 1.2));
+
+      // Palette adapted for Dark Mode & Light Mode
+      const shellMain = variant === 1
+        ? (isLightMode ? '#ea580c' : '#f97316')
+        : (isLightMode ? '#dc2626' : '#ef4444');
+      const shellLight = variant === 1
+        ? (isLightMode ? '#fdba74' : '#fb923c')
+        : (isLightMode ? '#fca5a5' : '#f87171');
+      const shellDark = isLightMode ? '#7f1d1d' : '#991b1b';
+      const eyeCol = isLightMode ? '#0f172a' : '#fef9c3';
+      const legCol = isLightMode ? '#450a0a' : '#fca5a5';
+
+      const px = Math.round(cx + nx * (4.5 + hopOffset));
+      const py = Math.round(cy + ny * (4.5 + hopOffset));
+
+      // Helper to place a crisp 2x2 pixel block relative to crab center along tangent & normal
+      const putBlock = (along, outward, w, h, color) => {
+        const bx = Math.round(px + tx * along + nx * outward);
+        const by = Math.round(py + ty * along + ny * outward);
+        ctxW.fillStyle = color;
+        ctxW.fillRect(bx - Math.floor(w / 2), by - Math.floor(h / 2), w, h);
+      };
+
+      // 6 animated scuttling legs (3 on each side along tangent)
+      [-4, -1.5, 1.5].forEach((pos, idx) => {
+        const dir = idx % 2 === 0 ? legSwing : -legSwing;
+        putBlock(pos + dir * 0.6, -2.5, 2, 2, legCol);
+        putBlock(pos - dir * 0.6, 2.5, 2, 2, legCol);
+      });
+
+      // Crab shell body & top highlight
+      putBlock(0, 0, 6, 4, shellMain);
+      putBlock(-1, -1, 4, 2, shellLight);
+      putBlock(0, 1.5, 5, 1, shellDark);
+
+      // Two stalked eyes
+      putBlock(-2, -2.5, 2, 2, eyeCol);
+      putBlock(2, -2.5, 2, 2, eyeCol);
+
+      // Left & Right pinchers/claws
+      putBlock(-5.5, -1.5 + clawSnap * 0.5, 3, 3, shellMain);
+      putBlock(-6.5, -2.5, 2, 2, shellLight);
+      putBlock(5.5, -1.5 - clawSnap * 0.5, 3, 3, shellMain);
+      putBlock(6.5, -2.5, 2, 2, shellLight);
+    }
+
+    function renderCardWaterAura(now) {
+      if (!activeWaterCard) {
+        waterAnimFrame = null;
+        return;
+      }
+
+      const { card, canvas: wCanvas, crabs, pad } = activeWaterCard;
+      const rect = card.getBoundingClientRect();
+      const targetW = Math.max(20, Math.round(rect.width + pad * 2));
+      const targetH = Math.max(20, Math.round(rect.height + pad * 2));
+
+      if (wCanvas.width !== targetW || wCanvas.height !== targetH) {
+        wCanvas.width = targetW;
+        wCanvas.height = targetH;
+        wCanvas.style.width = `${targetW}px`;
+        wCanvas.style.height = `${targetH}px`;
+      }
+
+      wCanvas.style.left = `${Math.round(rect.left - pad)}px`;
+      wCanvas.style.top = `${Math.round(rect.top - pad)}px`;
+
+      const ctxW = wCanvas.getContext('2d');
+      ctxW.clearRect(0, 0, targetW, targetH);
+
+      const time = now * 0.001;
+      const innerW = rect.width;
+      const innerH = rect.height;
+      const borderOffset = pad;
+      const computedRadius = parseFloat(getComputedStyle(card).borderRadius) || 16;
+
+      // Gentle pixel breeze gusts drifting across hovered card in Dark Mode
+      if (!isLightMode) {
+        for (let g = 0; g < 5; g++) {
+          const cycle = ((time * (0.42 + g * 0.07) + g * 0.21) % 1);
+          const gx = Math.round((pad - 18) + cycle * (innerW + 36));
+          const gyBase = pad + ((g * 0.22 + 0.08) * innerH);
+          const gy = Math.round(gyBase + Math.sin(time * 3.1 + g * 1.7) * 5);
+          const fade = Math.sin(cycle * Math.PI);
+          const gAlpha = (fade * 0.34).toFixed(2);
+          ctxW.fillStyle = `rgba(186, 230, 253, ${gAlpha})`;
+          ctxW.fillRect(gx, gy, 10, 2);
+          ctxW.fillRect(gx + 13, gy - 2, 6, 2);
+        }
+      }
+
+      // Subtle sand/footstep trail dots along the border
+      const trailCol = isLightMode ? 'rgba(180, 83, 9, 0.28)' : 'rgba(251, 191, 36, 0.22)';
+      crabs.forEach((crab) => {
+        crab.t = (crab.t + crab.speed * 0.016) % 1;
+        const pt = getPerimeterPoint(crab.t, borderOffset, innerW, innerH, computedRadius);
+
+        // Tiny sand scuff behind each crab
+        const trailProg = crab.t - Math.sign(crab.speed) * 0.015;
+        const trailPt = getPerimeterPoint(trailProg, borderOffset, innerW, innerH, computedRadius);
+        ctxW.fillStyle = trailCol;
+        ctxW.fillRect(Math.round(trailPt.x + trailPt.nx * 3), Math.round(trailPt.y + trailPt.ny * 3), 2, 2);
+
+        drawWalkingCrab(ctxW, pt.x, pt.y, pt.nx, pt.ny, time, crab.stepPhase, crab.variant);
+      });
+
+      waterAnimFrame = requestAnimationFrame(renderCardWaterAura);
+    }
+  </script>
+</body>
+</html>
