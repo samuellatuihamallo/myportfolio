@@ -495,6 +495,49 @@
       z-index: 45;
       pointer-events: none;
     }
+
+    .nav-mobile-label {
+      display: none;
+    }
+
+    @media (max-width: 639px) {
+      header .max-w-6xl {
+        gap: 0.5rem;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+      }
+
+      header .max-w-6xl > a[href="#hero"] {
+        flex-shrink: 0;
+        font-size: 9px;
+        letter-spacing: 0;
+      }
+
+      #headerControls {
+        gap: 0.25rem;
+        flex-shrink: 0;
+      }
+
+      #headerControls button {
+        min-height: 40px;
+        padding-left: 0.375rem;
+        padding-right: 0.375rem;
+      }
+
+      .nav-full-label {
+        display: none;
+      }
+
+      .nav-mobile-label {
+        display: inline;
+      }
+    }
+
+    @media (max-width: 360px) {
+      header .max-w-6xl > a[href="#hero"] {
+        font-size: 8px;
+      }
+    }
   </style>
 </head>
 <body class="bg-midnight text-slate-100 font-sans antialiased selection:bg-amber-500 selection:text-midnight overflow-x-hidden">
@@ -514,7 +557,7 @@
       </a>
 
       <!-- Clean Text Desktop Navigation -->
-      <nav class="hidden md:flex items-center gap-6 font-mono text-xs tracking-wide text-slate-300">
+      <nav class="hidden lg:flex items-center gap-6 font-mono text-xs tracking-wide text-slate-300">
         <a href="#about" class="hover:text-amber-400 transition-colors">CHAR_SHEET</a>
         <a href="#skills" class="hover:text-amber-400 transition-colors">INVENTORY</a>
         <a href="#projects" class="hover:text-amber-400 transition-colors">QUESTS</a>
@@ -523,31 +566,34 @@
       </nav>
 
       <!-- Clean Text-Only Control Buttons (No Icons / No Dots) -->
-      <div class="flex items-center gap-2">
-        <button id="themeToggleBtn" type="button" title="Ganti Mode Gelap / Terang (Shortcut: T)"
+      <div id="headerControls" class="flex items-center gap-2">
+        <button id="themeToggleBtn" type="button" aria-label="MODE: GELAP" title="Ganti Mode Gelap / Terang (Shortcut: T)"
           class="nav-pixel-btn px-2.5 sm:px-3 py-1.5 bg-nightCard hover:bg-slate-800 font-mono text-[11px] font-semibold text-amber-300">
-          MODE: GELAP
+          <span class="nav-full-label">MODE: GELAP</span>
+          <span class="nav-mobile-label">GELAP</span>
         </button>
 
-        <button id="flashlightToggleBtn" type="button" title="Ganti Mode Senter (Shortcut: F)"
+        <button id="flashlightToggleBtn" type="button" aria-label="SENTER: ON" title="Ganti Mode Senter (Shortcut: F)"
           class="nav-pixel-btn px-2.5 sm:px-3 py-1.5 bg-nightCard hover:bg-slate-800 font-mono text-[11px] font-semibold text-amber-300">
-          SENTER: ON
+          <span class="nav-full-label">SENTER: ON</span>
+          <span class="nav-mobile-label">F: ON</span>
         </button>
 
-        <button id="audioToggleBtn" type="button" title="Toggle Suara Api Unggun"
+        <button id="audioToggleBtn" type="button" aria-label="CAMPFIRE: OFF" title="Toggle Suara Api Unggun"
           class="nav-pixel-btn px-2.5 sm:px-3 py-1.5 bg-nightCard hover:bg-slate-800 font-mono text-[11px] font-semibold text-slate-300">
-          CAMPFIRE: OFF
+          <span class="nav-full-label">CAMPFIRE: OFF</span>
+          <span class="nav-mobile-label">A: OFF</span>
         </button>
 
         <button id="mobileMenuBtn" type="button" aria-label="Menu"
-          class="md:hidden nav-pixel-btn px-2.5 py-1.5 bg-nightCard font-mono text-[11px] font-semibold text-amber-300">
+          class="lg:hidden nav-pixel-btn px-2.5 py-1.5 bg-nightCard font-mono text-[11px] font-semibold text-amber-300">
           MENU
         </button>
       </div>
     </div>
 
     <!-- Clean Text Mobile Navigation Dropdown -->
-    <div id="mobileNav" class="hidden md:hidden bg-nightCard border-b-2 border-slate-800 px-4 py-3 space-y-2 font-mono text-xs">
+    <div id="mobileNav" class="hidden lg:hidden bg-nightCard border-b-2 border-slate-800 px-4 py-3 space-y-2 font-mono text-xs">
       <a href="#about" class="block py-1.5 text-slate-200 hover:text-amber-400">CHAR_SHEET</a>
       <a href="#skills" class="block py-1.5 text-slate-200 hover:text-amber-400">INVENTORY</a>
       <a href="#projects" class="block py-1.5 text-slate-200 hover:text-amber-400">QUESTS</a>
@@ -1470,14 +1516,20 @@
 
       if (isLightMode) {
         body.classList.add('light-theme');
-        themeBtn.textContent = 'MODE: TERANG';
+        setResponsiveButtonLabel(themeBtn, 'MODE: TERANG', 'TERANG');
         showToast('MODE TERANG', 'Matahari terbit di sisi kanan langit danau.');
       } else {
         body.classList.remove('light-theme');
-        themeBtn.textContent = 'MODE: GELAP';
+        setResponsiveButtonLabel(themeBtn, 'MODE: GELAP', 'GELAP');
         showToast('MODE GELAP', 'Bulan & bintang malam muncul di sisi kanan langit.');
       }
       applyFlashlightVariables();
+    }
+
+    function setResponsiveButtonLabel(button, fullLabel, mobileLabel) {
+      button.querySelector('.nav-full-label').textContent = fullLabel;
+      button.querySelector('.nav-mobile-label').textContent = mobileLabel;
+      button.setAttribute('aria-label', fullLabel);
     }
 
     function updateCursorTarget(x, y) {
@@ -1498,19 +1550,19 @@
 
       if (flashlightState.mode === 'ON') {
         flashlightState.mode = 'HIGH';
-        btn.textContent = 'SENTER: HIGH';
+        setResponsiveButtonLabel(btn, 'SENTER: HIGH', 'F: HI');
         btn.classList.remove('text-slate-400');
         btn.classList.add('text-amber-300');
         showToast('SENTER: HIGH', 'Sorotan senter diperluas dan diperjelas.');
       } else if (flashlightState.mode === 'HIGH') {
         flashlightState.mode = 'OFF';
-        btn.textContent = 'SENTER: OFF';
+        setResponsiveButtonLabel(btn, 'SENTER: OFF', 'F: OFF');
         btn.classList.remove('text-amber-300');
         btn.classList.add('text-slate-400');
         showToast('SENTER: OFF', 'Cahaya senter dimatikan.');
       } else {
         flashlightState.mode = 'ON';
-        btn.textContent = 'SENTER: ON';
+        setResponsiveButtonLabel(btn, 'SENTER: ON', 'F: ON');
         btn.classList.remove('text-slate-400');
         btn.classList.add('text-amber-300');
         showToast('SENTER: ON', 'Sorotan senter aktif.');
@@ -2485,7 +2537,7 @@
           }, 180);
 
           isAudioPlaying = true;
-          btn.textContent = 'CAMPFIRE: ON';
+          setResponsiveButtonLabel(btn, 'CAMPFIRE: ON', 'A: ON');
           btn.classList.remove('text-slate-300');
           btn.classList.add('text-emerald-300');
           showToast('CAMPFIRE AUDIO', 'Suara gemeretak api unggun & angin malam aktif.');
@@ -2496,7 +2548,7 @@
         isAudioPlaying = false;
         if (crackleTimer) clearInterval(crackleTimer);
         if (audioCtx) audioCtx.suspend();
-        btn.textContent = 'CAMPFIRE: OFF';
+        setResponsiveButtonLabel(btn, 'CAMPFIRE: OFF', 'A: OFF');
         btn.classList.remove('text-emerald-300');
         btn.classList.add('text-slate-300');
       }
