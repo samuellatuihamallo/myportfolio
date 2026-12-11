@@ -495,6 +495,24 @@
       z-index: 45;
       pointer-events: none;
     }
+
+    @media (max-width: 639px) {
+      #hero {
+        min-height: 0;
+        justify-content: flex-start;
+      }
+
+      #heroBackground {
+        top: 4rem;
+        bottom: auto;
+        height: 260px;
+      }
+
+      #heroContent {
+        margin: 0 auto;
+        padding: 276px 1.25rem 1rem;
+      }
+    }
   </style>
 </head>
 <body class="bg-midnight text-slate-100 font-sans antialiased selection:bg-amber-500 selection:text-midnight overflow-x-hidden">
@@ -559,7 +577,7 @@
   <!-- HERO SECTION: ANIMATED LAKESIDE PIXEL CANVAS + RPG DIALOGUE BOX -->
   <section id="hero" class="relative pt-16 min-h-[94vh] flex flex-col justify-between border-b-2 border-white/80 overflow-hidden">
     <!-- Full-bleed Pixel Art Canvas -->
-    <div class="absolute inset-0 z-0 bg-midnight">
+    <div id="heroBackground" class="absolute inset-0 z-0 bg-midnight">
       <canvas id="lakesideCanvas" class="pixel-canvas w-full h-full block"></canvas>
       <!-- Ambient gradient so RPG dialogue box stays sharp and legible without altering bottom water color -->
       <div id="heroGradientTop" class="absolute inset-0 bg-gradient-to-b from-midnight/70 via-transparent to-transparent pointer-events-none"></div>
@@ -567,7 +585,7 @@
     </div>
 
     <!-- RPG Hero Dialogue Window -->
-    <div class="relative z-10 max-w-6xl mx-auto w-full px-5 sm:px-8 py-12 my-auto">
+    <div id="heroContent" class="relative z-10 max-w-6xl mx-auto w-full px-5 sm:px-8 py-12 my-auto">
       <div class="max-w-2xl pixel-box rounded-2xl p-6 sm:p-9">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b-2 border-slate-800">
           <div class="flex items-center gap-2">
